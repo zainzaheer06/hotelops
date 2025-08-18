@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HotelOps AI{% endblock %}</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Socket.IO -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <style>
+        .notification-enter {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        .notification-enter-active {
+            transform: translateX(0);
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+        }
+        .notification-exit {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        .notification-exit-active {
+            transform: translateX(100%);
+            opacity: 0;
+            transition: all 0.3s ease-in-out;
+        }
+    </style>
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <!-- Logo -->
+                    <div class="flex-shrink-0">
+                        <h1 class="text-xl font-bold text-blue-600">
+                            <i class="fas fa-hotel mr-2"></i>HotelOps AI
+                        </h1>
+                    </div>
+                    
+                    <!-- Navigation Links -->
+                    <div class="ml-6 flex space-x-8">
+                        {% block nav_links %}
+                        <!-- Default navigation for all users -->
+                        {% endblock %}
+                    </div>
+                </div>
+                
+                <!-- Right side navigation -->
+                <div class="flex items-center space-x-4">
+                    <!-- Notifications -->
+                    <div class="relative">
+                        <button id="notifications-btn" class="bg-gray-800 p-2 rounded-full text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white relative">
+                            <i class="fas fa-bell h-5 w-5"></i>
+                            <span id="notification-badge" class="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center hidden">0</span>
+                        </button>
+                    </div>
+                    
+                    <!-- User Menu -->
+                    <div class="relative">
+                        <button id="user-menu-btn" class="flex items-center text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            <span class="text-gray-700 mr-2">
+                                {% if user %}
+                                    {{ user.first_name }} {{ user.last_name }}
+                                {% else %}
+                                    User
+                                {% endif %}
+                            </span>
+                            <i class="fas fa-user-circle text-gray-400 h-8 w-8"></i>
+                        </button>
+                        
+                        <!-- User dropdown menu -->
+                        <div id="user-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+                            <a href="/api/v1/auth/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fas fa-user mr-2"></i>Profile
+                            </a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fas fa-cog mr-2"></i>Settings
+                            </a>
+                            <div class="border-t border-gray-100"></div>
+                            <a href="#" onclick="logout()" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1">
+        {% block content %}
+        <!-- Page content goes here -->
+        {% endblock %}
+    </main>
+
+    <!-- Notification Panel -->
+    <div id="notification-panel" class="fixed inset-y-0 right-0 max-w-sm w-full bg-white shadow-xl transform translate-x-full transition-transform duration-300 ease-in-out z-50">
+        <div class="h-full flex flex-col">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-medium text-gray-900">Notifications</h3>
+                    <button id="close-notifications" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto">
+                <div id="notification-list" class="p-4 space-y-3">
+                    <!-- Notifications will be loaded here -->
+                </div>
+            </div>
+            <div class="border-t border-gray-200 p-4">
+                <button id="mark-all-read" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 text-sm">
+                    Mark All as Read
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2">
+        <!-- Toast notifications will appear here -->
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-6 flex items-center space-x-3">
+            <i class="fas fa-spinner fa-spin text-blue-500 text-xl"></i>
+            <span class="text-gray-700">Loading...</span>
+        </div>
+    </div>
+
+    <!-- Base JavaScript -->
+    <script>
+        // Global variables
+        let socket;
+        let notificationCount = 0;
+        const API_BASE = '/api/v1';
+        
+        // Get JWT token from localStorage
+        function getToken() {
+            return localStorage.getItem('access_token');
+        }
+
+        // Set JWT token
+        function setToken(token) {
+            localStorage.setItem('access_token', token);
+        }
+
+        // Remove JWT token
+        function removeToken() {
+            localStorage.removeItem('access_token');
+        }
+
+        // API request helper
+        async function apiRequest(endpoint, options = {}) {
+            const token = getToken();
+            const defaultOptions = {
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token && { 'Authorization': `Bearer ${token}` })
+                }
+            };
+
+            const mergedOptions = {
+                ...defaultOptions,
+                ...options,
+                headers: {
+                    ...defaultOptions.headers,
+                    ...options.headers
+                }
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`, mergedOptions);
+                
+                if (response.status === 401) {
+                    // Token expired, redirect to login
+                    removeToken();
+                    window.location.href = '/login';
+                    return null;
+                }
+                
+                return response;
+            } catch (error) {
+                console.error('API request failed:', error);
+                showToast('error', 'Network error occurred');
+                return null;
+            }
+        }
+
+        // Initialize Socket.IO
+        function initializeSocket() {
+            socket = io();
+            
+            // Join user-specific room
+            const token = getToken();
+            if (token) {
+                socket.emit('join_user_room', { token: token });
+            }
+
+            // Global socket event listeners
+            socket.on('notification', function(data) {
+                addNotification(data);
+                updateNotificationBadge();
+            });
+
+            socket.on('connect', function() {
+                console.log('Connected to server');
+            });
+
+            socket.on('disconnect', function() {
+                console.log('Disconnected from server');
+            });
+        }
+
+        // Show/hide loading overlay
+        function showLoading(show = true) {
+            const overlay = document.getElementById('loading-overlay');
+            if (show) {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // Show toast notification
+        function showToast(type, title, message = '') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                warning: 'bg-yellow-500',
+                info: 'bg-blue-500'
+            };
+
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                warning: 'fa-exclamation-triangle',
+                info: 'fa-info-circle'
+            };
+
+            toast.className = `${colors[type]} text-white px-6 py-4 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out max-w-sm`;
+            toast.innerHTML = `
+                <div class="flex items-start">
+                    <i class="fas ${icons[type]} text-lg mt-1 mr-3"></i>
+                    <div class="flex-1">
+                        <div class="font-medium">${title}</div>
+                        ${message ? `<div class="text-sm mt-1">${message}</div>` : ''}
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-3 text-white hover:text-gray-200">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+
+            // Animation
+            toast.style.transform = 'translateX(100%)';
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.transform = 'translateX(0)';
+            }, 10);
+
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    if (toast.parentElement) {
+                        toast.remove();
+                    }
+                }, 300);
+            }, 5000);
+        }
+
+        // Add notification to panel
+        function addNotification(notification) {
+            const notificationList = document.getElementById('notification-list');
+            const notificationElement = document.createElement('div');
+            
+            notificationElement.className = 'bg-gray-50 border-l-4 border-blue-500 p-4 rounded';
+            notificationElement.innerHTML = `
+                <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                        <div class="text-sm font-medium text-gray-900">${notification.title}</div>
+                        <div class="text-sm text-gray-600 mt-1">${notification.message}</div>
+                        <div class="text-xs text-gray-500 mt-2">${formatTimestamp(notification.created_at)}</div>
+                    </div>
+                    <button onclick="markNotificationAsRead(${notification.id}, this)" class="text-gray-400 hover:text-gray-600 ml-2">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            notificationList.insertBefore(notificationElement, notificationList.firstChild);
+            notificationCount++;
+        }
+
+        // Update notification badge
+        function updateNotificationBadge() {
+            const badge = document.getElementById('notification-badge');
+            if (notificationCount > 0) {
+                badge.textContent = notificationCount > 99 ? '99+' : notificationCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // Mark notification as read
+        function markNotificationAsRead(notificationId, element) {
+            element.closest('div').remove();
+            notificationCount = Math.max(0, notificationCount - 1);
+            updateNotificationBadge();
+            
+            // API call to mark as read
+            apiRequest(`/notifications/${notificationId}/read`, {
+                method: 'POST'
+            });
+        }
+
+        // Format timestamp
+        function formatTimestamp(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 60000) { // Less than 1 minute
+                return 'Just now';
+            } else if (diff < 3600000) { // Less than 1 hour
+                return `${Math.floor(diff / 60000)} minutes ago`;
+            } else if (diff < 86400000) { // Less than 1 day
+                return `${Math.floor(diff / 3600000)} hours ago`;
+            } else {
+                return date.toLocaleDateString();
+            }
+        }
+
+        // Logout function
+        function logout() {
+            removeToken();
+            window.location.href = '/login';
+        }
+
+        // Load notifications
+        async function loadNotifications() {
+            const response = await apiRequest('/notifications');
+            if (response && response.ok) {
+                const data = await response.json();
+                const notificationList = document.getElementById('notification-list');
+                notificationList.innerHTML = '';
+                
+                data.notifications.forEach(notification => {
+                    if (!notification.is_read) {
+                        addNotification(notification);
+                    }
+                });
+                
+                updateNotificationBadge();
+            }
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSocket();
+            loadNotifications();
+
+            // Notification panel toggle
+            document.getElementById('notifications-btn').addEventListener('click', function() {
+                const panel = document.getElementById('notification-panel');
+                panel.classList.toggle('translate-x-full');
+            });
+
+            document.getElementById('close-notifications').addEventListener('click', function() {
+                const panel = document.getElementById('notification-panel');
+                panel.classList.add('translate-x-full');
+            });
+
+            // User menu toggle
+            document.getElementById('user-menu-btn').addEventListener('click', function() {
+                const menu = document.getElementById('user-menu');
+                menu.classList.toggle('hidden');
+            });
+
+            // Close user menu when clicking outside
+            document.addEventListener('click', function(event) {
+                const menu = document.getElementById('user-menu');
+                const button = document.getElementById('user-menu-btn');
+                
+                if (!menu.contains(event.target) && !button.contains(event.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+
+            // Mark all notifications as read
+            document.getElementById('mark-all-read').addEventListener('click', function() {
+                const notificationList = document.getElementById('notification-list');
+                notificationList.innerHTML = '';
+                notificationCount = 0;
+                updateNotificationBadge();
+                
+                // API call to mark all as read
+                apiRequest('/notifications/mark-all-read', {
+                    method: 'POST'
+                });
+            });
+
+            // Close notification panel when clicking outside
+            document.addEventListener('click', function(event) {
+                const panel = document.getElementById('notification-panel');
+                const button = document.getElementById('notifications-btn');
+                
+                if (!panel.contains(event.target) && !button.contains(event.target)) {
+                    panel.classList.add('translate-x-full');
+                }
+            });
+        });
+
+        // Utility functions for child templates
+        window.HotelOps = {
+            apiRequest,
+            showLoading,
+            showToast,
+            getToken,
+            setToken,
+            removeToken,
+            socket: () => socket
+        };
+    </script>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

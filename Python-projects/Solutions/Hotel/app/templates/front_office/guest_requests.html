@@ -1,0 +1,1052 @@
+{% extends "base.html" %}
+
+{% block title %}Guest Requests - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('web.front_office_dashboard') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-tachometer-alt mr-1"></i>Dashboard
+</a>
+<a href="{{ url_for('web.room_status') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-bed mr-1"></i>Room Status
+</a>
+<a href="{{ url_for('web.guest_requests') }}" class="text-blue-600 hover:text-blue-800 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-concierge-bell mr-1"></i>Guest Requests
+</a>
+<a href="{{ url_for('web.check_in') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-sign-in-alt mr-1"></i>Check In
+</a>
+<a href="{{ url_for('web.check_out') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-sign-out-alt mr-1"></i>Check Out
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Guest Requests</h1>
+                <p class="mt-2 text-gray-600">Manage and respond to guest service requests</p>
+            </div>
+            <div class="flex space-x-3">
+                <button onclick="refreshRequests()" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    <i class="fas fa-refresh mr-2"></i>Refresh
+                </button>
+                <button onclick="showFilters()" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    <i class="fas fa-filter mr-2"></i>Filters
+                </button>
+                <button onclick="exportRequests()" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    <i class="fas fa-download mr-2"></i>Export
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request Statistics -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-clock text-yellow-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Pending</dt>
+                            <dd class="text-2xl font-bold text-yellow-600" id="pendingCount">0</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-user-check text-blue-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Assigned</dt>
+                            <dd class="text-2xl font-bold text-blue-600" id="assignedCount">0</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-cog text-purple-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">In Progress</dt>
+                            <dd class="text-2xl font-bold text-purple-600" id="inProgressCount">0</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-check-circle text-green-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Completed</dt>
+                            <dd class="text-2xl font-bold text-green-600" id="completedCount">0</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-star text-yellow-400 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Avg Rating</dt>
+                            <dd class="text-2xl font-bold text-gray-900" id="avgRating">0.0</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Panel -->
+    <div id="filtersPanel" class="bg-white p-6 rounded-lg shadow mb-6 hidden">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                <select id="statusFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="acknowledged">Acknowledged</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                <select id="typeFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Types</option>
+                    <option value="room_service">Room Service</option>
+                    <option value="housekeeping">Housekeeping</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="concierge">Concierge</option>
+                    <option value="front_desk">Front Desk</option>
+                    <option value="restaurant">Restaurant</option>
+                    <option value="spa">Spa</option>
+                    <option value="transport">Transportation</option>
+                    <option value="complaint">Complaint</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Date Range</label>
+                <select id="dateFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Time</option>
+                    <option value="today">Today</option>
+                    <option value="yesterday">Yesterday</option>
+                    <option value="week">This Week</option>
+                    <option value="month">This Month</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                <select id="priorityFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Priorities</option>
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="urgent">Urgent</option>
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button onclick="applyFilters()" class="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                    Apply Filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Requests List -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg font-medium text-gray-900">Active Requests</h2>
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm text-gray-500" id="requestCount">0 requests</span>
+                    <button onclick="toggleViewMode()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-th-list" id="viewModeIcon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card View -->
+        <div id="cardView" class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="requestCards">
+                <!-- Request cards will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Table View -->
+        <div id="tableView" class="hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Guest</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Room</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestTable" class="bg-white divide-y divide-gray-200">
+                        <!-- Table rows will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Request Details Modal -->
+<div id="requestDetailsModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative top-10 mx-auto p-5 border w-11/12 max-w-4xl shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-medium text-gray-900" id="modalRequestTitle">Request Details</h3>
+                <button onclick="closeRequestDetailsModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div id="requestDetailsContent">
+                <!-- Request details will be loaded here -->
+            </div>
+            
+            <div class="flex justify-end space-x-3 mt-6">
+                <button onclick="closeRequestDetailsModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                    Close
+                </button>
+                <button id="requestActionButton" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                    Take Action
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assignment Modal -->
+<div id="assignmentModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Assign Request</h3>
+            <form id="assignmentForm">
+                <input type="hidden" id="assignRequestId">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Assign To</label>
+                    <select id="assignToStaff" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        <option value="">Select Staff Member</option>
+                        <!-- Options will be loaded dynamically -->
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                    <select id="assignPriority" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Notes (Optional)</label>
+                    <textarea id="assignmentNotes" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Any special instructions..."></textarea>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeAssignmentModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        Assign Request
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Status Update Modal -->
+<div id="statusUpdateModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Update Request Status</h3>
+            <form id="statusUpdateForm">
+                <input type="hidden" id="updateRequestId">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">New Status</label>
+                    <select id="newRequestStatus" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        <option value="">Select Status</option>
+                        <option value="acknowledged">Acknowledged</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Update Notes</label>
+                    <textarea id="statusUpdateNotes" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Provide update details..." required></textarea>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeStatusUpdateModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        Update Status
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let requestsData = [];
+    let filteredRequests = [];
+    let isCardView = true;
+    let staffMembers = [];
+    let currentFilters = {
+        status: '',
+        type: '',
+        date: '',
+        priority: ''
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadRequests();
+        loadStaffMembers();
+        setupEventListeners();
+        
+        // Setup real-time updates
+        if (HotelOps.socket()) {
+            HotelOps.socket().on('new_guest_request', function(data) {
+                addNewRequest(data);
+                updateStatistics();
+            });
+
+            HotelOps.socket().on('request_status_updated', function(data) {
+                updateRequestInList(data);
+                updateStatistics();
+            });
+
+            HotelOps.socket().on('request_assigned', function(data) {
+                updateRequestAssignment(data);
+            });
+        }
+    });
+
+    function setupEventListeners() {
+        document.getElementById('assignmentForm').addEventListener('submit', handleAssignment);
+        document.getElementById('statusUpdateForm').addEventListener('submit', handleStatusUpdate);
+        
+        // Filter change handlers
+        document.getElementById('statusFilter').addEventListener('change', applyFilters);
+        document.getElementById('typeFilter').addEventListener('change', applyFilters);
+        document.getElementById('dateFilter').addEventListener('change', applyFilters);
+        document.getElementById('priorityFilter').addEventListener('change', applyFilters);
+    }
+
+    async function loadRequests() {
+        HotelOps.showLoading(true);
+        try {
+            const response = await HotelOps.apiRequest('/front-office/guest-requests');
+            if (response && response.ok) {
+                const data = await response.json();
+                requestsData = data.requests;
+                filteredRequests = [...requestsData];
+                displayRequests();
+                updateStatistics();
+            }
+        } catch (error) {
+            HotelOps.showToast('error', 'Failed to load requests');
+        } finally {
+            HotelOps.showLoading(false);
+        }
+    }
+
+    async function loadStaffMembers() {
+        try {
+            const response = await HotelOps.apiRequest('/front-office/staff-members');
+            if (response && response.ok) {
+                const data = await response.json();
+                staffMembers = data.staff;
+                populateStaffSelect();
+            }
+        } catch (error) {
+            console.error('Failed to load staff members:', error);
+        }
+    }
+
+    function populateStaffSelect() {
+        const select = document.getElementById('assignToStaff');
+        select.innerHTML = '<option value="">Select Staff Member</option>';
+        
+        staffMembers.forEach(staff => {
+            const option = document.createElement('option');
+            option.value = staff.user_id;
+            option.textContent = `${staff.user.first_name} ${staff.user.last_name} - ${staff.department}`;
+            select.appendChild(option);
+        });
+    }
+
+    function displayRequests() {
+        if (isCardView) {
+            displayCardView();
+        } else {
+            displayTableView();
+        }
+        
+        document.getElementById('requestCount').textContent = `${filteredRequests.length} request${filteredRequests.length !== 1 ? 's' : ''}`;
+    }
+
+    function displayCardView() {
+        const container = document.getElementById('requestCards');
+        container.innerHTML = '';
+
+        if (filteredRequests.length === 0) {
+            container.innerHTML = '<div class="col-span-full text-center text-gray-500 py-12">No requests found</div>';
+            return;
+        }
+
+        filteredRequests.forEach(request => {
+            const card = createRequestCard(request);
+            container.appendChild(card);
+        });
+    }
+
+    function createRequestCard(request) {
+        const priorityColors = {
+            'low': 'border-gray-300',
+            'medium': 'border-blue-300',
+            'high': 'border-orange-300',
+            'urgent': 'border-red-300'
+        };
+
+        const statusColors = {
+            'pending': 'bg-yellow-100 text-yellow-800',
+            'acknowledged': 'bg-blue-100 text-blue-800',
+            'in_progress': 'bg-purple-100 text-purple-800',
+            'completed': 'bg-green-100 text-green-800',
+            'cancelled': 'bg-gray-100 text-gray-800'
+        };
+
+        const card = document.createElement('div');
+        card.className = `bg-white border-2 ${priorityColors[request.priority] || 'border-gray-300'} rounded-lg p-6 hover:shadow-lg transition-shadow cursor-pointer`;
+        card.id = `request-card-${request.id}`;
+        card.onclick = () => showRequestDetails(request);
+
+        const timeAgo = formatTimestamp(request.created_at);
+        const statusClass = statusColors[request.status] || statusColors['pending'];
+
+        card.innerHTML = `
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-1">${request.title}</h3>
+                    <p class="text-sm text-gray-600">Request #${request.request_number}</p>
+                </div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusClass}">
+                    ${request.status.replace('_', ' ').toUpperCase()}
+                </span>
+            </div>
+
+            <div class="mb-4">
+                <p class="text-sm text-gray-700 line-clamp-2">${request.description}</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4 text-sm">
+                <div>
+                    <span class="font-medium text-gray-500">Guest:</span>
+                    <p class="text-gray-900">${request.guest.user.first_name} ${request.guest.user.last_name}</p>
+                </div>
+                <div>
+                    <span class="font-medium text-gray-500">Room:</span>
+                    <p class="text-gray-900">${request.room.number}</p>
+                </div>
+                <div>
+                    <span class="font-medium text-gray-500">Type:</span>
+                    <p class="text-gray-900">${request.type.replace('_', ' ').toUpperCase()}</p>
+                </div>
+                <div>
+                    <span class="font-medium text-gray-500">Created:</span>
+                    <p class="text-gray-900">${timeAgo}</p>
+                </div>
+            </div>
+
+            ${request.assignee ? `
+                <div class="mb-4 p-3 bg-blue-50 rounded">
+                    <span class="text-sm font-medium text-blue-700">Assigned to:</span>
+                    <p class="text-sm text-blue-900">${request.assignee.name}</p>
+                </div>
+            ` : ''}
+
+            <div class="flex justify-between items-center">
+                <div class="flex space-x-2">
+                    ${request.status === 'pending' ? `
+                        <button onclick="event.stopPropagation(); showAssignmentModal(${request.id})" 
+                                class="inline-flex items-center px-3 py-1 border border-blue-300 rounded text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100">
+                            <i class="fas fa-user-plus mr-1"></i>Assign
+                        </button>
+                    ` : ''}
+                    
+                    ${request.status !== 'completed' && request.status !== 'cancelled' ? `
+                        <button onclick="event.stopPropagation(); showStatusUpdateModal(${request.id})" 
+                                class="inline-flex items-center px-3 py-1 border border-gray-300 rounded text-xs font-medium text-gray-700 bg-white hover:bg-gray-50">
+                            <i class="fas fa-edit mr-1"></i>Update
+                        </button>
+                    ` : ''}
+                </div>
+                
+                <div class="flex items-center text-xs text-gray-500">
+                    ${request.guest_rating ? `
+                        <div class="flex items-center">
+                            <i class="fas fa-star text-yellow-400 mr-1"></i>
+                            <span>${request.guest_rating}/5</span>
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+
+        return card;
+    }
+
+    function displayTableView() {
+        const tbody = document.getElementById('requestTable');
+        tbody.innerHTML = '';
+
+        if (filteredRequests.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="px-6 py-12 text-center text-gray-500">No requests found</td></tr>';
+            return;
+        }
+
+        filteredRequests.forEach(request => {
+            const row = createRequestRow(request);
+            tbody.appendChild(row);
+        });
+    }
+
+    function createRequestRow(request) {
+        const statusLabels = {
+            'pending': '<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Pending</span>',
+            'acknowledged': '<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Acknowledged</span>',
+            'in_progress': '<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">In Progress</span>',
+            'completed': '<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">Completed</span>',
+            'cancelled': '<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">Cancelled</span>'
+        };
+
+        const row = document.createElement('tr');
+        row.id = `request-row-${request.id}`;
+        row.className = 'hover:bg-gray-50';
+        
+        row.innerHTML = `
+            <td class="px-6 py-4">
+                <div class="text-sm font-medium text-gray-900">${request.title}</div>
+                <div class="text-sm text-gray-500">#${request.request_number}</div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                ${request.guest.user.first_name} ${request.guest.user.last_name}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${request.room.number}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                ${request.type.replace('_', ' ').toUpperCase()}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">${statusLabels[request.status]}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                ${request.assignee ? request.assignee.name : '-'}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                ${formatTimestamp(request.created_at)}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                <button onclick="showRequestDetails(${JSON.stringify(request).replace(/"/g, '&quot;')})" 
+                        class="text-blue-600 hover:text-blue-900">View</button>
+                ${request.status === 'pending' ? `
+                    <button onclick="showAssignmentModal(${request.id})" 
+                            class="text-green-600 hover:text-green-900">Assign</button>
+                ` : ''}
+                ${request.status !== 'completed' && request.status !== 'cancelled' ? `
+                    <button onclick="showStatusUpdateModal(${request.id})" 
+                            class="text-indigo-600 hover:text-indigo-900">Update</button>
+                ` : ''}
+            </td>
+        `;
+
+        return row;
+    }
+
+    function updateStatistics() {
+        const stats = {
+            pending: 0,
+            acknowledged: 0,
+            in_progress: 0,
+            completed: 0,
+            total_rating: 0,
+            rated_count: 0
+        };
+
+        filteredRequests.forEach(request => {
+            if (stats.hasOwnProperty(request.status)) {
+                stats[request.status]++;
+            }
+            
+            if (request.guest_rating) {
+                stats.total_rating += request.guest_rating;
+                stats.rated_count++;
+            }
+        });
+
+        document.getElementById('pendingCount').textContent = stats.pending;
+        document.getElementById('assignedCount').textContent = stats.acknowledged;
+        document.getElementById('inProgressCount').textContent = stats.in_progress;
+        document.getElementById('completedCount').textContent = stats.completed;
+        
+        const avgRating = stats.rated_count > 0 ? (stats.total_rating / stats.rated_count).toFixed(1) : '0.0';
+        document.getElementById('avgRating').textContent = avgRating;
+    }
+
+    function applyFilters() {
+        const statusFilter = document.getElementById('statusFilter').value;
+        const typeFilter = document.getElementById('typeFilter').value;
+        const dateFilter = document.getElementById('dateFilter').value;
+        const priorityFilter = document.getElementById('priorityFilter').value;
+
+        currentFilters = {
+            status: statusFilter,
+            type: typeFilter,
+            date: dateFilter,
+            priority: priorityFilter
+        };
+
+        filteredRequests = requestsData.filter(request => {
+            const matchesStatus = !statusFilter || request.status === statusFilter;
+            const matchesType = !typeFilter || request.type === typeFilter;
+            const matchesPriority = !priorityFilter || request.priority === priorityFilter;
+            
+            let matchesDate = true;
+            if (dateFilter) {
+                const requestDate = new Date(request.created_at);
+                const today = new Date();
+                
+                switch (dateFilter) {
+                    case 'today':
+                        matchesDate = requestDate.toDateString() === today.toDateString();
+                        break;
+                    case 'yesterday':
+                        const yesterday = new Date(today);
+                        yesterday.setDate(yesterday.getDate() - 1);
+                        matchesDate = requestDate.toDateString() === yesterday.toDateString();
+                        break;
+                    case 'week':
+                        const weekAgo = new Date(today);
+                        weekAgo.setDate(weekAgo.getDate() - 7);
+                        matchesDate = requestDate >= weekAgo;
+                        break;
+                    case 'month':
+                        const monthAgo = new Date(today);
+                        monthAgo.setMonth(monthAgo.getMonth() - 1);
+                        matchesDate = requestDate >= monthAgo;
+                        break;
+                }
+            }
+            
+            return matchesStatus && matchesType && matchesPriority && matchesDate;
+        });
+
+        displayRequests();
+        updateStatistics();
+    }
+
+    function toggleViewMode() {
+        isCardView = !isCardView;
+        const cardView = document.getElementById('cardView');
+        const tableView = document.getElementById('tableView');
+        const icon = document.getElementById('viewModeIcon');
+
+        if (isCardView) {
+            cardView.classList.remove('hidden');
+            tableView.classList.add('hidden');
+            icon.className = 'fas fa-table';
+        } else {
+            cardView.classList.add('hidden');
+            tableView.classList.remove('hidden');
+            icon.className = 'fas fa-th-large';
+        }
+
+        displayRequests();
+    }
+
+    function showFilters() {
+        const panel = document.getElementById('filtersPanel');
+        panel.classList.toggle('hidden');
+    }
+
+    function refreshRequests() {
+        HotelOps.showToast('info', 'Refreshing requests...');
+        loadRequests();
+    }
+
+    function exportRequests() {
+        // Implementation for exporting requests to CSV/Excel
+        HotelOps.showToast('info', 'Export feature coming soon');
+    }
+
+    function showRequestDetails(request) {
+        const modal = document.getElementById('requestDetailsModal');
+        const modalTitle = document.getElementById('modalRequestTitle');
+        const modalContent = document.getElementById('requestDetailsContent');
+        const actionButton = document.getElementById('requestActionButton');
+
+        modalTitle.textContent = `Request #${request.request_number} - ${request.title}`;
+        
+        modalContent.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-semibold text-gray-900 mb-4">Request Information</h4>
+                    <div class="space-y-3 text-sm">
+                        <div><span class="font-medium">Type:</span> ${request.type.replace('_', ' ').toUpperCase()}</div>
+                        <div><span class="font-medium">Status:</span> 
+                            <span class="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(request.status)}">
+                                ${request.status.replace('_', ' ').toUpperCase()}
+                            </span>
+                        </div>
+                        <div><span class="font-medium">Priority:</span> 
+                            <span class="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(request.priority)}">
+                                ${request.priority.toUpperCase()}
+                            </span>
+                        </div>
+                        <div><span class="font-medium">Created:</span> ${new Date(request.created_at).toLocaleString()}</div>
+                        ${request.requested_for ? `<div><span class="font-medium">Requested For:</span> ${new Date(request.requested_for).toLocaleString()}</div>` : ''}
+                        ${request.completed_at ? `<div><span class="font-medium">Completed:</span> ${new Date(request.completed_at).toLocaleString()}</div>` : ''}
+                    </div>
+                    
+                    <div class="mt-6">
+                        <h5 class="font-medium text-gray-900 mb-2">Description</h5>
+                        <p class="text-sm text-gray-700 bg-gray-50 p-3 rounded">${request.description}</p>
+                    </div>
+                    
+                    ${request.special_instructions ? `
+                        <div class="mt-4">
+                            <h5 class="font-medium text-gray-900 mb-2">Special Instructions</h5>
+                            <p class="text-sm text-gray-700 bg-yellow-50 p-3 rounded">${request.special_instructions}</p>
+                        </div>
+                    ` : ''}
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold text-gray-900 mb-4">Guest & Room Details</h4>
+                    <div class="space-y-3 text-sm">
+                        <div><span class="font-medium">Guest Name:</span> ${request.guest.user.first_name} ${request.guest.user.last_name}</div>
+                        <div><span class="font-medium">Room Number:</span> ${request.room.number}</div>
+                        <div><span class="font-medium">Room Type:</span> ${request.room.room_type.replace('_', ' ').toUpperCase()}</div>
+                        <div><span class="font-medium">Check-in:</span> ${new Date(request.guest.check_in_date).toLocaleDateString()}</div>
+                        <div><span class="font-medium">Check-out:</span> ${new Date(request.guest.check_out_date).toLocaleDateString()}</div>
+                        ${request.guest.user.phone ? `<div><span class="font-medium">Phone:</span> ${request.guest.user.phone}</div>` : ''}
+                        ${request.guest.user.email ? `<div><span class="font-medium">Email:</span> ${request.guest.user.email}</div>` : ''}
+                    </div>
+                    
+                    ${request.assignee ? `
+                        <div class="mt-6">
+                            <h5 class="font-medium text-gray-900 mb-2">Assignment Details</h5>
+                            <div class="space-y-2 text-sm">
+                                <div><span class="font-medium">Assigned To:</span> ${request.assignee.name}</div>
+                                <div><span class="font-medium">Department:</span> ${request.department}</div>
+                                ${request.acknowledged_at ? `<div><span class="font-medium">Acknowledged:</span> ${new Date(request.acknowledged_at).toLocaleString()}</div>` : ''}
+                                ${request.started_at ? `<div><span class="font-medium">Started:</span> ${new Date(request.started_at).toLocaleString()}</div>` : ''}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    ${request.staff_notes ? `
+                        <div class="mt-6">
+                            <h5 class="font-medium text-gray-900 mb-2">Staff Notes</h5>
+                            <p class="text-sm text-gray-700 bg-blue-50 p-3 rounded">${request.staff_notes}</p>
+                        </div>
+                    ` : ''}
+                    
+                    ${request.guest_rating ? `
+                        <div class="mt-6">
+                            <h5 class="font-medium text-gray-900 mb-2">Guest Feedback</h5>
+                            <div class="bg-green-50 p-3 rounded">
+                                <div class="flex items-center mb-2">
+                                    <span class="text-sm font-medium">Rating: </span>
+                                    <div class="ml-2 flex">
+                                        ${Array.from({length: 5}, (_, i) => `
+                                            <i class="fas fa-star ${i < request.guest_rating ? 'text-yellow-400' : 'text-gray-300'}"></i>
+                                        `).join('')}
+                                    </div>
+                                    <span class="ml-2 text-sm">(${request.guest_rating}/5)</span>
+                                </div>
+                                ${request.guest_feedback ? `<p class="text-sm text-gray-700">${request.guest_feedback}</p>` : ''}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+
+        // Configure action button
+        if (request.status === 'pending') {
+            actionButton.textContent = 'Assign Request';
+            actionButton.onclick = () => {
+                closeRequestDetailsModal();
+                showAssignmentModal(request.id);
+            };
+        } else if (request.status !== 'completed' && request.status !== 'cancelled') {
+            actionButton.textContent = 'Update Status';
+            actionButton.onclick = () => {
+                closeRequestDetailsModal();
+                showStatusUpdateModal(request.id);
+            };
+        } else {
+            actionButton.style.display = 'none';
+        }
+
+        modal.classList.remove('hidden');
+    }
+
+    function closeRequestDetailsModal() {
+        document.getElementById('requestDetailsModal').classList.add('hidden');
+        document.getElementById('requestActionButton').style.display = 'block';
+    }
+
+    function showAssignmentModal(requestId) {
+        const request = requestsData.find(r => r.id === requestId);
+        if (!request) return;
+
+        document.getElementById('assignRequestId').value = requestId;
+        document.getElementById('assignPriority').value = request.priority || 'medium';
+        document.getElementById('assignmentNotes').value = '';
+        document.getElementById('assignmentModal').classList.remove('hidden');
+    }
+
+    function closeAssignmentModal() {
+        document.getElementById('assignmentModal').classList.add('hidden');
+        document.getElementById('assignmentForm').reset();
+    }
+
+    async function handleAssignment(event) {
+        event.preventDefault();
+        
+        const requestId = document.getElementById('assignRequestId').value;
+        const staffId = document.getElementById('assignToStaff').value;
+        const priority = document.getElementById('assignPriority').value;
+        const notes = document.getElementById('assignmentNotes').value;
+
+        if (!staffId) {
+            HotelOps.showToast('error', 'Please select a staff member');
+            return;
+        }
+
+        HotelOps.showLoading(true);
+        try {
+            const response = await HotelOps.apiRequest(`/front-office/guest-requests/${requestId}/assign`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    assigned_to: parseInt(staffId),
+                    priority: priority,
+                    notes: notes
+                })
+            });
+
+            if (response && response.ok) {
+                const data = await response.json();
+                HotelOps.showToast('success', 'Request assigned successfully');
+                closeAssignmentModal();
+                
+                // Update local data
+                const request = requestsData.find(r => r.id == requestId);
+                if (request) {
+                    request.assigned_to = parseInt(staffId);
+                    request.priority = priority;
+                    request.status = 'acknowledged';
+                    request.assignee = staffMembers.find(s => s.user_id == staffId);
+                    displayRequests();
+                    updateStatistics();
+                }
+            } else {
+                const error = await response.json();
+                HotelOps.showToast('error', 'Assignment failed', error.error);
+            }
+        } catch (error) {
+            HotelOps.showToast('error', 'Assignment failed');
+        } finally {
+            HotelOps.showLoading(false);
+        }
+    }
+
+    function showStatusUpdateModal(requestId) {
+        const request = requestsData.find(r => r.id === requestId);
+        if (!request) return;
+
+        document.getElementById('updateRequestId').value = requestId;
+        document.getElementById('newRequestStatus').value = request.status;
+        document.getElementById('statusUpdateNotes').value = '';
+        document.getElementById('statusUpdateModal').classList.remove('hidden');
+    }
+
+    function closeStatusUpdateModal() {
+        document.getElementById('statusUpdateModal').classList.add('hidden');
+        document.getElementById('statusUpdateForm').reset();
+    }
+
+    async function handleStatusUpdate(event) {
+        event.preventDefault();
+        
+        const requestId = document.getElementById('updateRequestId').value;
+        const newStatus = document.getElementById('newRequestStatus').value;
+        const notes = document.getElementById('statusUpdateNotes').value;
+
+        if (!newStatus || !notes) {
+            HotelOps.showToast('error', 'Please fill all required fields');
+            return;
+        }
+
+        HotelOps.showLoading(true);
+        try {
+            const response = await HotelOps.apiRequest(`/front-office/guest-requests/${requestId}/status`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    status: newStatus,
+                    notes: notes
+                })
+            });
+
+            if (response && response.ok) {
+                const data = await response.json();
+                HotelOps.showToast('success', 'Request status updated successfully');
+                closeStatusUpdateModal();
+                
+                // Update local data
+                const request = requestsData.find(r => r.id == requestId);
+                if (request) {
+                    request.status = newStatus;
+                    request.staff_notes = notes;
+                    if (newStatus === 'completed') {
+                        request.completed_at = new Date().toISOString();
+                    } else if (newStatus === 'in_progress' && !request.started_at) {
+                        request.started_at = new Date().toISOString();
+                    }
+                    displayRequests();
+                    updateStatistics();
+                }
+            } else {
+                const error = await response.json();
+                HotelOps.showToast('error', 'Status update failed', error.error);
+            }
+        } catch (error) {
+            HotelOps.showToast('error', 'Status update failed');
+        } finally {
+            HotelOps.showLoading(false);
+        }
+    }
+
+    function addNewRequest(requestData) {
+        requestsData.unshift(requestData);
+        applyFilters();
+        HotelOps.showToast('info', 'New guest request received', `Room ${requestData.room.number}`);
+    }
+
+    function updateRequestInList(data) {
+        const request = requestsData.find(r => r.id === data.request_id);
+        if (request) {
+            Object.assign(request, data.updates);
+            displayRequests();
+            updateStatistics();
+        }
+    }
+
+    function updateRequestAssignment(data) {
+        const request = requestsData.find(r => r.id === data.request_id);
+        if (request) {
+            request.assigned_to = data.assigned_to;
+            request.assignee = data.assignee;
+            request.status = 'acknowledged';
+            displayRequests();
+            updateStatistics();
+        }
+    }
+
+    function getStatusColor(status) {
+        const colors = {
+            'pending': 'bg-yellow-100 text-yellow-800',
+            'acknowledged': 'bg-blue-100 text-blue-800',
+            'in_progress': 'bg-purple-100 text-purple-800',
+            'completed': 'bg-green-100 text-green-800',
+            'cancelled': 'bg-gray-100 text-gray-800'
+        };
+        return colors[status] || colors['pending'];
+    }
+
+    function getPriorityColor(priority) {
+        const colors = {
+            'low': 'bg-gray-100 text-gray-800',
+            'medium': 'bg-blue-100 text-blue-800',
+            'high': 'bg-orange-100 text-orange-800',
+            'urgent': 'bg-red-100 text-red-800'
+        };
+        return colors[priority] || colors['medium'];
+    }
+
+    function formatTimestamp(timestamp) {
+        const date = new Date(timestamp);
+        const now = new Date();
+        const diff = now - date;
+        
+        if (diff < 60000) { // Less than 1 minute
+            return 'Just now';
+        } else if (diff < 3600000) { // Less than 1 hour
+            return `${Math.floor(diff / 60000)}m ago`;
+        } else if (diff < 86400000) { // Less than 1 day
+            return `${Math.floor(diff / 3600000)}h ago`;
+        } else {
+            return date.toLocaleDateString();
+        }
+    }
+
+    // Make functions available globally
+    window.showRequestDetails = showRequestDetails;
+    window.showAssignmentModal = showAssignmentModal;
+    window.showStatusUpdateModal = showStatusUpdateModal;
+    window.closeRequestDetailsModal = closeRequestDetailsModal;
+    window.closeAssignmentModal = closeAssignmentModal;
+    window.closeStatusUpdateModal = closeStatusUpdateModal;
+    window.toggleViewMode = toggleViewMode;
+    window.showFilters = showFilters;
+    window.refreshRequests = refreshRequests;
+    window.exportRequests = exportRequests;
+    window.applyFilters = applyFilters;
+</script>
+{% endblock %}

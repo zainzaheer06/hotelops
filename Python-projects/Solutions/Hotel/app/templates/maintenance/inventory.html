@@ -1,0 +1,432 @@
+{% extends 'base.html' %}
+
+{% block title %}Maintenance Inventory - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="/web/maintenance/dashboard" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-tools mr-2"></i>Dashboard
+</a>
+<a href="/web/maintenance/work-orders" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-clipboard-list mr-2"></i>Work Orders
+</a>
+<a href="/web/maintenance/inventory" class="border-blue-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-boxes mr-2"></i>Inventory
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+  <!-- Page Header -->
+  <div class="mb-8 flex justify-between items-center">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Maintenance Inventory</h1>
+      <p class="mt-1 text-sm text-gray-600">Track supplies and materials</p>
+    </div>
+    <div class="flex space-x-3">
+      <button id="refresh-inventory" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+        <i class="fas fa-sync-alt mr-2"></i>Refresh
+      </button>
+      <button id="add-item-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+        <i class="fas fa-plus mr-2"></i>Add Item
+      </button>
+      <button id="export-btn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+        <i class="fas fa-download mr-2"></i>Export
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+    <div class="bg-white overflow-hidden shadow rounded-lg">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <i class="fas fa-boxes text-blue-500 text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-sm font-medium text-gray-500 truncate">Total Items</dt>
+              <dd class="text-lg font-medium text-gray-900" id="total-items">-</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white overflow-hidden shadow rounded-lg">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <i class="fas fa-exclamation-triangle text-yellow-500 text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-sm font-medium text-gray-500 truncate">Low Stock</dt>
+              <dd class="text-lg font-medium text-gray-900" id="low-stock-items">-</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white overflow-hidden shadow rounded-lg">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <i class="fas fa-times-circle text-red-500 text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-sm font-medium text-gray-500 truncate">Out of Stock</dt>
+              <dd class="text-lg font-medium text-gray-900" id="out-of-stock-items">-</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white overflow-hidden shadow rounded-lg">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <i class="fas fa-dollar-sign text-green-500 text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-sm font-medium text-gray-500 truncate">Total Value</dt>
+              <dd class="text-lg font-medium text-gray-900" id="total-value">-</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters and Search -->
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
+      <!-- Category Filters -->
+      <div class="flex flex-wrap gap-2">
+        <button onclick="filterByCategory('all')" class="category-btn active bg-blue-100 text-blue-800 px-3 py-1 rounded text-sm font-medium">
+          All Categories
+        </button>
+        <button onclick="filterByCategory('electrical')" class="category-btn bg-gray-100 text-gray-600 px-3 py-1 rounded text-sm font-medium">
+          Electrical
+        </button>
+        <button onclick="filterByCategory('plumbing')" class="category-btn bg-gray-100 text-gray-600 px-3 py-1 rounded text-sm font-medium">
+          Plumbing
+        </button>
+        <button onclick="filterByCategory('hvac')" class="category-btn bg-gray-100 text-gray-600 px-3 py-1 rounded text-sm font-medium">
+          HVAC
+        </button>
+        <button onclick="filterByCategory('supplies')" class="category-btn bg-gray-100 text-gray-600 px-3 py-1 rounded text-sm font-medium">
+          Supplies
+        </button>
+        <button onclick="filterByCategory('maintenance')" class="category-btn bg-gray-100 text-gray-600 px-3 py-1 rounded text-sm font-medium">
+          Maintenance
+        </button>
+      </div>
+      
+      <!-- Search and Status Filter -->
+      <div class="flex space-x-2">
+        <input type="text" id="search-input" class="border border-gray-300 rounded-md px-3 py-2 text-sm" placeholder="Search inventory...">
+        <select id="status-filter" class="border border-gray-300 rounded-md px-3 py-2 text-sm">
+          <option value="">All Status</option>
+          <option value="available">Available</option>
+          <option value="low">Low Stock</option>
+          <option value="out of stock">Out of Stock</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory Table -->
+  <div class="bg-white shadow rounded-lg overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-medium text-gray-900">Inventory Items</h3>
+    </div>
+    
+    <!-- Loading indicator -->
+    <div id="loading-indicator" class="flex justify-center py-8 hidden">
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+    </div>
+    
+    <!-- Table -->
+    <div id="inventory-table" class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item Name</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Unit</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cost/Unit</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Value</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="inventory-tbody" class="bg-white divide-y divide-gray-200">
+          <!-- Inventory items will be loaded here -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty state -->
+    <div id="empty-state" class="text-center py-12 hidden">
+      <i class="fas fa-boxes text-gray-300 text-6xl mb-4"></i>
+      <h3 class="text-lg font-medium text-gray-900 mb-2">No inventory items found</h3>
+      <p class="text-gray-500 mb-4">Start by adding your first inventory item.</p>
+      <button onclick="showAddItemModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+        <i class="fas fa-plus mr-2"></i>Add Item
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Item Modal -->
+<div id="add-item-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+  <div class="bg-white rounded-lg p-6 max-w-lg w-full mx-4">
+    <h3 class="text-lg font-medium text-gray-900 mb-4">Add Inventory Item</h3>
+    <form id="add-item-form" class="space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Item Name *</label>
+          <input type="text" id="item-name" required class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Category *</label>
+          <select id="item-category" required class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+            <option value="">Select category...</option>
+            <option value="electrical">Electrical</option>
+            <option value="plumbing">Plumbing</option>
+            <option value="hvac">HVAC</option>
+            <option value="supplies">Supplies</option>
+            <option value="maintenance">Maintenance</option>
+            <option value="security">Security</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Quantity *</label>
+          <input type="number" id="item-quantity" min="0" required class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Unit</label>
+          <input type="text" id="item-unit" placeholder="pcs, rolls, gallons..." class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Cost per Unit</label>
+          <input type="number" id="item-cost" step="0.01" min="0" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Min Quantity Alert</label>
+          <input type="number" id="item-min-qty" min="0" value="5" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        </div>
+      </div>
+    </form>
+    <div class="mt-6 flex justify-end space-x-3">
+      <button onclick="closeAddItemModal()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded-md text-sm">Cancel</button>
+      <button onclick="submitAddItem()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm">Add Item</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let allInventoryItems = [];
+let currentCategory = 'all';
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadInventory();
+  
+  // Event listeners
+  document.getElementById('search-input').addEventListener('input', filterInventory);
+  document.getElementById('status-filter').addEventListener('change', filterInventory);
+  document.getElementById('refresh-inventory').addEventListener('click', loadInventory);
+  document.getElementById('add-item-btn').addEventListener('click', showAddItemModal);
+  document.getElementById('export-btn').addEventListener('click', exportInventory);
+});
+
+async function loadInventory() {
+  const loadingIndicator = document.getElementById('loading-indicator');
+  loadingIndicator.classList.remove('hidden');
+  
+  try {
+    const response = await fetch('/api/v1/maintenance/dashboard');
+    if (response.ok) {
+      const data = await response.json();
+      allInventoryItems = data.inventory || [];
+      renderInventory(allInventoryItems);
+      updateStats();
+    } else {
+      console.error('Failed to load inventory');
+      showEmptyState();
+    }
+  } catch (error) {
+    console.error('Error loading inventory:', error);
+    showEmptyState();
+  } finally {
+    loadingIndicator.classList.add('hidden');
+  }
+}
+
+function renderInventory(items) {
+  const tbody = document.getElementById('inventory-tbody');
+  const emptyState = document.getElementById('empty-state');
+  
+  if (items.length === 0) {
+    showEmptyState();
+    return;
+  }
+  
+  emptyState.classList.add('hidden');
+  tbody.innerHTML = '';
+  
+  items.forEach(item => {
+    const row = document.createElement('tr');
+    row.className = 'hover:bg-gray-50';
+    
+    const totalValue = (item.quantity * (item.cost_per_unit || 0)).toFixed(2);
+    
+    row.innerHTML = `
+      <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${item.name}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${item.category}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${item.quantity}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${item.unit || 'pcs'}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">$${(item.cost_per_unit || 0).toFixed(2)}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">$${totalValue}</td>
+      <td class="px-6 py-4 whitespace-nowrap">
+        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusClass(item.status)}">
+          ${item.status}
+        </span>
+      </td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+        <button onclick="editItem(${item.id})" class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+        <button onclick="adjustQuantity(${item.id})" class="text-green-600 hover:text-green-900">Adjust</button>
+      </td>
+    `;
+    
+    tbody.appendChild(row);
+  });
+}
+
+function showEmptyState() {
+  document.getElementById('inventory-tbody').innerHTML = '';
+  document.getElementById('empty-state').classList.remove('hidden');
+}
+
+function updateStats() {
+  const totalItems = allInventoryItems.length;
+  const lowStockItems = allInventoryItems.filter(item => item.status === 'low').length;
+  const outOfStockItems = allInventoryItems.filter(item => item.status === 'out of stock').length;
+  const totalValue = allInventoryItems.reduce((sum, item) => 
+    sum + (item.quantity * (item.cost_per_unit || 0)), 0
+  ).toFixed(2);
+  
+  document.getElementById('total-items').textContent = totalItems;
+  document.getElementById('low-stock-items').textContent = lowStockItems;
+  document.getElementById('out-of-stock-items').textContent = outOfStockItems;
+  document.getElementById('total-value').textContent = `$${totalValue}`;
+}
+
+function filterByCategory(category) {
+  currentCategory = category;
+  
+  // Update active category button
+  document.querySelectorAll('.category-btn').forEach(btn => {
+    btn.classList.remove('active', 'bg-blue-100', 'text-blue-800');
+    btn.classList.add('bg-gray-100', 'text-gray-600');
+  });
+  
+  event.target.classList.add('active', 'bg-blue-100', 'text-blue-800');
+  event.target.classList.remove('bg-gray-100', 'text-gray-600');
+  
+  filterInventory();
+}
+
+function filterInventory() {
+  const searchTerm = document.getElementById('search-input').value.toLowerCase();
+  const statusFilter = document.getElementById('status-filter').value;
+  
+  let filteredItems = allInventoryItems;
+  
+  // Filter by category
+  if (currentCategory !== 'all') {
+    filteredItems = filteredItems.filter(item => item.category.toLowerCase() === currentCategory);
+  }
+  
+  // Filter by search term
+  if (searchTerm) {
+    filteredItems = filteredItems.filter(item => 
+      item.name.toLowerCase().includes(searchTerm) ||
+      item.category.toLowerCase().includes(searchTerm)
+    );
+  }
+  
+  // Filter by status
+  if (statusFilter) {
+    filteredItems = filteredItems.filter(item => item.status === statusFilter);
+  }
+  
+  renderInventory(filteredItems);
+}
+
+function getStatusClass(status) {
+  switch (status?.toLowerCase()) {
+    case 'available':
+      return 'bg-green-100 text-green-800';
+    case 'low':
+      return 'bg-yellow-100 text-yellow-800';
+    case 'out of stock':
+      return 'bg-red-100 text-red-800';
+    default:
+      return 'bg-gray-100 text-gray-800';
+  }
+}
+
+function showAddItemModal() {
+  document.getElementById('add-item-modal').classList.remove('hidden');
+}
+
+function closeAddItemModal() {
+  document.getElementById('add-item-modal').classList.add('hidden');
+  document.getElementById('add-item-form').reset();
+}
+
+function submitAddItem() {
+  // For now, just close the modal and show success
+  // In real implementation, this would make an API call
+  closeAddItemModal();
+  alert('Item added successfully! (This is a demo - implement API call)');
+}
+
+function editItem(itemId) {
+  alert(`Edit item ${itemId} (implement edit functionality)`);
+}
+
+function adjustQuantity(itemId) {
+  const newQuantity = prompt('Enter new quantity:');
+  if (newQuantity !== null && !isNaN(newQuantity)) {
+    alert(`Quantity updated to ${newQuantity} (implement API call)`);
+  }
+}
+
+function exportInventory() {
+  // Simple CSV export
+  const csvContent = "data:text/csv;charset=utf-8," 
+    + "Name,Category,Quantity,Unit,Cost per Unit,Status\n"
+    + allInventoryItems.map(item => 
+        `"${item.name}","${item.category}",${item.quantity},"${item.unit || 'pcs'}",${item.cost_per_unit || 0},"${item.status}"`
+      ).join("\n");
+  
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", "inventory.csv");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+</script>
+{% endblock %>

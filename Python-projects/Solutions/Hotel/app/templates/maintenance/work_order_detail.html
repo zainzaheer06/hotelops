@@ -1,0 +1,388 @@
+{% extends 'base.html' %}
+
+{% block title %}Work Order #{{ work_order.ticket_number }} - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="/web/maintenance/dashboard" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-tools mr-2"></i>Dashboard
+</a>
+<a href="/web/maintenance/work-orders" class="border-blue-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-clipboard-list mr-2"></i>Work Orders
+</a>
+<a href="/web/maintenance/inventory" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-boxes mr-2"></i>Inventory
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-6 sm:px-6 lg:px-8">
+  <!-- Header -->
+  <div class="mb-6">
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Work Order #{{ work_order.ticket_number }}</h1>
+        <p class="mt-1 text-sm text-gray-600">{{ work_order.title }}</p>
+      </div>
+      <div class="flex items-center space-x-3">
+        <span class="inline-flex px-3 py-1 rounded-full text-sm font-semibold 
+          {% if work_order.status.value == 'completed' %}bg-green-100 text-green-800
+          {% elif work_order.status.value == 'in_progress' %}bg-blue-100 text-blue-800
+          {% elif work_order.status.value == 'assigned' %}bg-yellow-100 text-yellow-800
+          {% else %}bg-red-100 text-red-800{% endif %}">
+          {{ work_order.status.value.replace('_', ' ').title() }}
+        </span>
+        <a href="/web/maintenance/work-orders" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+          <i class="fas fa-arrow-left mr-2"></i>Back to Orders
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Main Content -->
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Work Order Details -->
+      <div class="bg-white shadow rounded-lg p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Details</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-500">Type</label>
+            <p class="mt-1 text-sm text-gray-900">{{ work_order.type.value.replace('_', ' ').title() }}</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-500">Priority</label>
+            <span class="inline-flex px-2 py-1 rounded-full text-xs font-semibold
+              {% if work_order.priority.value == 'emergency' %}bg-red-100 text-red-800
+              {% elif work_order.priority.value == 'urgent' %}bg-orange-100 text-orange-800
+              {% elif work_order.priority.value == 'high' %}bg-yellow-100 text-yellow-800
+              {% elif work_order.priority.value == 'low' %}bg-green-100 text-green-800
+              {% else %}bg-blue-100 text-blue-800{% endif %}">
+              {{ work_order.priority.value.title() }}
+            </span>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-500">Room</label>
+            <p class="mt-1 text-sm text-gray-900">
+              {% if work_order.room %}
+                {{ work_order.room.room_number }}
+              {% else %}
+                Not specified
+              {% endif %}
+            </p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-500">Estimated Duration</label>
+            <p class="mt-1 text-sm text-gray-900">{{ work_order.estimated_duration or 'N/A' }} minutes</p>
+          </div>
+        </div>
+        
+        <div class="mt-4">
+          <label class="block text-sm font-medium text-gray-500">Description</label>
+          <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap">{{ work_order.description }}</p>
+        </div>
+
+        {% if work_order.resolution_notes %}
+        <div class="mt-4">
+          <label class="block text-sm font-medium text-gray-500">Resolution Notes</label>
+          <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap">{{ work_order.resolution_notes }}</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Updates Timeline -->
+      <div class="bg-white shadow rounded-lg p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-semibold text-gray-900">Updates & Timeline</h2>
+          <button id="add-update-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
+            <i class="fas fa-plus mr-1"></i>Add Update
+          </button>
+        </div>
+        <div id="order-updates" class="space-y-4">
+          <div class="border-l-4 border-blue-200 pl-4 py-2">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-sm text-gray-900">Work order created</p>
+                <p class="text-xs text-gray-500 mt-1">by System</p>
+              </div>
+              <span class="text-xs text-gray-400">{{ work_order.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+          </div>
+          {% if work_order.assigned_at %}
+          <div class="border-l-4 border-yellow-200 pl-4 py-2">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-sm text-gray-900">Work order assigned</p>
+                <p class="text-xs text-gray-500 mt-1">to {{ work_order.assignee.first_name }} {{ work_order.assignee.last_name if work_order.assignee else 'Staff' }}</p>
+              </div>
+              <span class="text-xs text-gray-400">{{ work_order.assigned_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+          </div>
+          {% endif %}
+          {% if work_order.started_at %}
+          <div class="border-l-4 border-blue-200 pl-4 py-2">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-sm text-gray-900">Work started</p>
+                <p class="text-xs text-gray-500 mt-1">by {{ work_order.assignee.first_name }} {{ work_order.assignee.last_name if work_order.assignee else 'Staff' }}</p>
+              </div>
+              <span class="text-xs text-gray-400">{{ work_order.started_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+          </div>
+          {% endif %}
+          {% if work_order.completed_at %}
+          <div class="border-l-4 border-green-200 pl-4 py-2">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-sm text-gray-900">Work completed</p>
+                <p class="text-xs text-gray-500 mt-1">by {{ work_order.assignee.first_name }} {{ work_order.assignee.last_name if work_order.assignee else 'Staff' }}</p>
+              </div>
+              <span class="text-xs text-gray-400">{{ work_order.completed_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="space-y-6">
+      <!-- Assignment Info -->
+      <div class="bg-white shadow rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Assignment</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-sm font-medium text-gray-500">Created By</label>
+            <p class="mt-1 text-sm text-gray-900">
+              {% if work_order.creator %}
+                {{ work_order.creator.first_name }} {{ work_order.creator.last_name }}
+              {% else %}
+                System
+              {% endif %}
+            </p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-500">Assigned To</label>
+            <p class="mt-1 text-sm text-gray-900">
+              {% if work_order.assignee %}
+                {{ work_order.assignee.first_name }} {{ work_order.assignee.last_name }}
+              {% else %}
+                Unassigned
+              {% endif %}
+            </p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-500">Created</label>
+            <p class="mt-1 text-sm text-gray-900">{{ work_order.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+          </div>
+          {% if work_order.due_date %}
+          <div>
+            <label class="block text-sm font-medium text-gray-500">Due Date</label>
+            <p class="mt-1 text-sm text-gray-900">{{ work_order.due_date.strftime('%Y-%m-%d %H:%M') }}</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="bg-white shadow rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Actions</h3>
+        <div class="space-y-2">
+          {% if work_order.status.value == 'assigned' and (work_order.assigned_to == user.id) %}
+          <button id="accept-order-btn" class="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+            <i class="fas fa-play mr-2"></i>Accept & Start
+          </button>
+          {% endif %}
+          
+          {% if work_order.status.value == 'in_progress' and (work_order.assigned_to == user.id) %}
+          <button id="complete-order-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+            <i class="fas fa-check mr-2"></i>Mark Complete
+          </button>
+          {% endif %}
+          
+          {% if user.role.value == 'maintenance_supervisor' %}
+          <button id="reassign-btn" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+            <i class="fas fa-user-edit mr-2"></i>Reassign
+          </button>
+          {% endif %}
+          
+          <button onclick="window.print()" class="w-full bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+            <i class="fas fa-print mr-2"></i>Print
+          </button>
+        </div>
+      </div>
+
+      <!-- Cost Information -->
+      {% if work_order.cost or work_order.materials_used %}
+      <div class="bg-white shadow rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Cost & Materials</h3>
+        {% if work_order.cost %}
+        <div class="mb-3">
+          <label class="block text-sm font-medium text-gray-500">Total Cost</label>
+          <p class="mt-1 text-lg font-semibold text-gray-900">${{ work_order.cost }}</p>
+        </div>
+        {% endif %}
+        {% if work_order.materials_used %}
+        <div>
+          <label class="block text-sm font-medium text-gray-500">Materials Used</label>
+          <ul class="mt-1 text-sm text-gray-900">
+            {% for material in work_order.materials_used %}
+            <li>• {{ material }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Add Update Modal -->
+<div id="update-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+  <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+    <h3 class="text-lg font-medium text-gray-900 mb-4">Add Update</h3>
+    <textarea id="update-comment" rows="4" class="w-full border border-gray-300 rounded-md px-3 py-2" placeholder="Enter your update or comment..."></textarea>
+    <div class="mt-4 flex justify-end space-x-3">
+      <button onclick="closeUpdateModal()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded-md text-sm">Cancel</button>
+      <button onclick="submitUpdate()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm">Add Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- Complete Modal -->
+<div id="complete-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+  <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+    <h3 class="text-lg font-medium text-gray-900 mb-4">Complete Work Order</h3>
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Resolution Notes *</label>
+        <textarea id="resolution-notes" rows="4" class="w-full border border-gray-300 rounded-md px-3 py-2" placeholder="Describe what was done to resolve this issue..." required></textarea>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Cost (optional)</label>
+        <input type="number" id="completion-cost" step="0.01" class="w-full border border-gray-300 rounded-md px-3 py-2" placeholder="0.00">
+      </div>
+    </div>
+    <div class="mt-4 flex justify-end space-x-3">
+      <button onclick="closeCompleteModal()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded-md text-sm">Cancel</button>
+      <button onclick="submitCompletion()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm">Complete Order</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const workOrderId = {{ work_order.id }};
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Event listeners
+  const addUpdateBtn = document.getElementById('add-update-btn');
+  if (addUpdateBtn) addUpdateBtn.addEventListener('click', showUpdateModal);
+  
+  const acceptBtn = document.getElementById('accept-order-btn');
+  if (acceptBtn) acceptBtn.addEventListener('click', acceptOrder);
+  
+  const completeBtn = document.getElementById('complete-order-btn');
+  if (completeBtn) completeBtn.addEventListener('click', showCompleteModal);
+});
+
+function showUpdateModal() {
+  document.getElementById('update-modal').classList.remove('hidden');
+}
+
+function closeUpdateModal() {
+  document.getElementById('update-modal').classList.add('hidden');
+  document.getElementById('update-comment').value = '';
+}
+
+function showCompleteModal() {
+  document.getElementById('complete-modal').classList.remove('hidden');
+}
+
+function closeCompleteModal() {
+  document.getElementById('complete-modal').classList.add('hidden');
+  document.getElementById('resolution-notes').value = '';
+  document.getElementById('completion-cost').value = '';
+}
+
+async function submitUpdate() {
+  const comment = document.getElementById('update-comment').value.trim();
+  if (!comment) {
+    alert('Please enter a comment');
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/api/v1/maintenance/work-orders/${workOrderId}/update`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ comment: comment })
+    });
+    
+    if (response.ok) {
+      closeUpdateModal();
+      location.reload();
+    } else {
+      const error = await response.json();
+      alert('Error: ' + (error.error || 'Failed to add update'));
+    }
+  } catch (error) {
+    console.error('Error adding update:', error);
+    alert('Network error occurred');
+  }
+}
+
+async function acceptOrder() {
+  if (!confirm('Accept and start working on this order?')) return;
+  
+  try {
+    const response = await fetch(`/api/v1/maintenance/work-orders/${workOrderId}/accept`, {
+      method: 'POST'
+    });
+    
+    if (response.ok) {
+      location.reload();
+    } else {
+      const error = await response.json();
+      alert('Error: ' + (error.error || 'Failed to accept work order'));
+    }
+  } catch (error) {
+    console.error('Error accepting work order:', error);
+    alert('Network error occurred');
+  }
+}
+
+async function submitCompletion() {
+  const resolutionNotes = document.getElementById('resolution-notes').value.trim();
+  const cost = document.getElementById('completion-cost').value;
+  
+  if (!resolutionNotes) {
+    alert('Resolution notes are required');
+    return;
+  }
+  
+  const data = { resolution_notes: resolutionNotes };
+  if (cost) data.cost = parseFloat(cost);
+  
+  try {
+    const response = await fetch(`/api/v1/maintenance/work-orders/${workOrderId}/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    
+    if (response.ok) {
+      closeCompleteModal();
+      location.reload();
+    } else {
+      const error = await response.json();
+      alert('Error: ' + (error.error || 'Failed to complete work order'));
+    }
+  } catch (error) {
+    console.error('Error completing work order:', error);
+    alert('Network error occurred');
+  }
+}
+</script>
+{% endblock %}
