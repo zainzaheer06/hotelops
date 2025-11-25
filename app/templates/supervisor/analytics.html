@@ -1,0 +1,535 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="/web/supervisor/dashboard" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+    <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+</a>
+<a href="/web/supervisor/staff-management" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+    <i class="fas fa-users mr-2"></i>Staff Management
+</a>
+<a href="/web/supervisor/room-assignments" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+    <i class="fas fa-clipboard-list mr-2"></i>Room Assignments
+</a>
+<a href="#" class="border-blue-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+    <i class="fas fa-chart-bar mr-2"></i>Analytics
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+    <!-- Page Header -->
+    <div class="mb-8">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Analytics Dashboard</h1>
+                <p class="mt-1 text-sm text-gray-600">Track performance, efficiency, and operational insights</p>
+            </div>
+            <div class="flex space-x-3">
+                <select id="date-range" class="border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                    <option value="7">Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                </select>
+                <button id="export-report" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                    <i class="fas fa-download mr-2"></i>Export Report
+                </button>
+                <button id="refresh-analytics" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                    <i class="fas fa-sync-alt mr-2"></i>Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-chart-line text-green-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Efficiency Score</dt>
+                            <dd class="text-lg font-medium text-gray-900" id="efficiency-score">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-clock text-blue-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Avg Turnover Time</dt>
+                            <dd class="text-lg font-medium text-gray-900" id="avg-turnover">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-star text-yellow-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Guest Satisfaction</dt>
+                            <dd class="text-lg font-medium text-gray-900" id="guest-satisfaction">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-percentage text-purple-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Completion Rate</dt>
+                            <dd class="text-lg font-medium text-gray-900" id="completion-rate">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Daily Performance Trend -->
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Daily Performance Trend</h3>
+                <div class="flex space-x-2">
+                    <button class="text-sm text-blue-600 hover:text-blue-800" onclick="toggleChart('performance', 'rooms')">Rooms</button>
+                    <button class="text-sm text-gray-400 hover:text-gray-600" onclick="toggleChart('performance', 'time')">Time</button>
+                </div>
+            </div>
+            <div class="h-64">
+                <canvas id="performanceTrendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Staff Productivity -->
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Staff Productivity</h3>
+                <select id="staff-period" class="text-sm border-gray-300 rounded">
+                    <option value="today">Today</option>
+                    <option value="week">This Week</option>
+                    <option value="month">This Month</option>
+                </select>
+            </div>
+            <div class="h-64">
+                <canvas id="staffProductivityChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Guest Satisfaction by Service -->
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Guest Satisfaction by Service</h3>
+                <button id="refresh-satisfaction" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+            <div class="h-64">
+                <canvas id="satisfactionChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Response Time Analysis -->
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Response Time Analysis</h3>
+                <div class="text-sm text-gray-500">Average response times by service type</div>
+            </div>
+            <div class="h-64">
+                <canvas id="responseTimeChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Tables -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Top Performers -->
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-medium text-gray-900">Top Performers</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Staff</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rooms</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Avg Time</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="top-performers-table" class="bg-white divide-y divide-gray-200">
+                        <!-- Top performers will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Service Quality Metrics -->
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-medium text-gray-900">Service Quality Metrics</h3>
+            </div>
+            <div class="p-6">
+                <div id="service-metrics" class="space-y-4">
+                    <!-- Service metrics will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+
+    // Analytics variables
+    let analyticsData = {};
+    let charts = {};
+    let currentDateRange = 7;
+
+    // Load analytics data
+    async function loadAnalyticsData() {
+        HotelOps.showLoading(true);
+        try {
+            console.log('Loading analytics data for', currentDateRange, 'days');
+            const response = await HotelOps.apiRequest(`/supervisor/analytics?days=${currentDateRange}`);
+            
+            if (response && response.ok) {
+                analyticsData = await response.json();
+                console.log('Analytics data loaded:', analyticsData);
+                updateAnalytics();
+                HotelOps.showToast('success', 'Analytics updated');
+            } else {
+                console.error('Failed to load analytics data:', response);
+                HotelOps.showToast('error', 'Failed to load analytics data');
+            }
+        } catch (error) {
+            console.error('Error loading analytics:', error);
+            HotelOps.showToast('error', 'Error loading analytics data');
+        } finally {
+            HotelOps.showLoading(false);
+        }
+    }
+
+    // Update all analytics components
+    function updateAnalytics() {
+        updateKeyMetrics();
+        updatePerformanceTrendChart();
+        updateStaffProductivityChart();
+        updateSatisfactionChart();
+        updateResponseTimeChart();
+        updateTopPerformersTable();
+        updateServiceMetrics();
+    }
+
+    // Update key metrics
+    function updateKeyMetrics() {
+        const efficiency = analyticsData.operational_efficiency?.efficiency_score || 0;
+        const turnover = analyticsData.operational_efficiency?.avg_turnover_minutes || 0;
+        const satisfaction = calculateOverallSatisfaction();
+        const completion = calculateCompletionRate();
+
+        document.getElementById('efficiency-score').textContent = `${efficiency}%`;
+        document.getElementById('avg-turnover').textContent = `${turnover} min`;
+        document.getElementById('guest-satisfaction').textContent = `${satisfaction}/5`;
+        document.getElementById('completion-rate').textContent = `${completion}%`;
+    }
+
+    // Calculate overall satisfaction
+    function calculateOverallSatisfaction() {
+        const ratings = analyticsData.guest_satisfaction?.service_ratings || [];
+        if (ratings.length === 0) return '0.0';
+        
+        const total = ratings.reduce((sum, rating) => sum + rating.avg_rating, 0);
+        return (total / ratings.length).toFixed(1);
+    }
+
+    // Calculate completion rate
+    function calculateCompletionRate() {
+        const housekeeping = analyticsData.housekeeping_performance?.staff_productivity || [];
+        if (housekeeping.length === 0) return 0;
+        
+        const totalCompleted = housekeeping.reduce((sum, staff) => sum + staff.rooms_completed, 0);
+        const totalAssigned = housekeeping.reduce((sum, staff) => sum + (staff.rooms_completed + 2), 0); // Approximate
+        
+        return totalAssigned > 0 ? Math.round((totalCompleted / totalAssigned) * 100) : 0;
+    }
+
+    // Update performance trend chart
+    function updatePerformanceTrendChart() {
+        const ctx = document.getElementById('performanceTrendChart').getContext('2d');
+        const dailyCleaning = analyticsData.housekeeping_performance?.daily_cleaning || [];
+
+        if (charts.performanceTrend) {
+            charts.performanceTrend.destroy();
+        }
+
+        charts.performanceTrend = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: dailyCleaning.map(day => new Date(day.date).toLocaleDateString()),
+                datasets: [{
+                    label: 'Rooms Cleaned',
+                    data: dailyCleaning.map(day => day.rooms_cleaned),
+                    borderColor: '#3B82F6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+    // Update staff productivity chart
+    function updateStaffProductivityChart() {
+        const ctx = document.getElementById('staffProductivityChart').getContext('2d');
+        const staffData = analyticsData.housekeeping_performance?.staff_productivity || [];
+
+        if (charts.staffProductivity) {
+            charts.staffProductivity.destroy();
+        }
+
+        charts.staffProductivity = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: staffData.map(staff => staff.name.split(' ')[0]),
+                datasets: [{
+                    label: 'Rooms Completed',
+                    data: staffData.map(staff => staff.rooms_completed),
+                    backgroundColor: '#10B981',
+                    borderColor: '#059669',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+    // Update satisfaction chart
+    function updateSatisfactionChart() {
+        const ctx = document.getElementById('satisfactionChart').getContext('2d');
+        const serviceRatings = analyticsData.guest_satisfaction?.service_ratings || [];
+
+        if (charts.satisfaction) {
+            charts.satisfaction.destroy();
+        }
+
+        charts.satisfaction = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: serviceRatings.map(service => service.service_type.replace('_', ' ').toUpperCase()),
+                datasets: [{
+                    label: 'Average Rating',
+                    data: serviceRatings.map(service => service.avg_rating),
+                    borderColor: '#F59E0B',
+                    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+                    pointBackgroundColor: '#F59E0B',
+                    pointBorderColor: '#D97706'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        beginAtZero: true,
+                        max: 5,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Update response time chart
+    function updateResponseTimeChart() {
+        const ctx = document.getElementById('responseTimeChart').getContext('2d');
+        const responseTimes = analyticsData.guest_satisfaction?.response_times || [];
+
+        if (charts.responseTime) {
+            charts.responseTime.destroy();
+        }
+
+        charts.responseTime = new Chart(ctx, {
+            type: 'bar', // Changed from horizontalBar to bar
+            data: {
+                labels: responseTimes.map(rt => rt.service_type.replace('_', ' ').toUpperCase()),
+                datasets: [{
+                    label: 'Average Response Time (minutes)',
+                    data: responseTimes.map(rt => rt.avg_response_time_minutes),
+                    backgroundColor: '#8B5CF6',
+                    borderColor: '#7C3AED',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: { // Changed from x to y
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+    // Update top performers table
+    function updateTopPerformersTable() {
+        const tbody = document.getElementById('top-performers-table');
+        const staffData = analyticsData.housekeeping_performance?.staff_productivity || [];
+        
+        // Sort by rooms completed
+        const topPerformers = staffData
+            .sort((a, b) => b.rooms_completed - a.rooms_completed)
+            .slice(0, 5);
+
+        tbody.innerHTML = '';
+
+        if (topPerformers.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-gray-500">No performance data available</td></tr>';
+            return;
+        }
+
+        topPerformers.forEach((staff, index) => {
+            const maxRooms = Math.max(...staffData.map(s => s.rooms_completed));
+            const score = maxRooms > 0 ? Math.round((staff.rooms_completed / maxRooms) * 100) : 0;
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 h-8 w-8 rounded-full bg-gray-300 flex items-center justify-center">
+                            <span class="text-sm font-medium">${index + 1}</span>
+                        </div>
+                        <div class="ml-3">
+                            <div class="text-sm font-medium text-gray-900">${staff.name}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${staff.rooms_completed}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${staff.avg_duration || 0} min</td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                        ${score}%
+                    </span>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    // Update service metrics
+    function updateServiceMetrics() {
+        const container = document.getElementById('service-metrics');
+        const serviceRatings = analyticsData.guest_satisfaction?.service_ratings || [];
+
+        container.innerHTML = '';
+
+        if (serviceRatings.length === 0) {
+            container.innerHTML = '<div class="text-center text-gray-500 py-4">No service data available</div>';
+            return;
+        }
+
+        serviceRatings.forEach(service => {
+            const metric = document.createElement('div');
+            metric.className = 'flex justify-between items-center p-3 bg-gray-50 rounded';
+            metric.innerHTML = `
+                <div>
+                    <div class="text-sm font-medium text-gray-900">${service.service_type.replace('_', ' ').toUpperCase()}</div>
+                    <div class="text-xs text-gray-500">${service.total_requests} requests</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-sm font-medium text-gray-900">${service.avg_rating.toFixed(1)}/5</div>
+                    <div class="text-xs text-gray-500">${service.response_rate}% response</div>
+                </div>
+            `;
+            container.appendChild(metric);
+        });
+    }
+
+    // Initialize analytics
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Analytics page loaded');
+        
+        // Initial load
+        loadAnalyticsData();
+
+        // Event listeners
+        document.getElementById('refresh-analytics').addEventListener('click', loadAnalyticsData);
+        
+        document.getElementById('date-range').addEventListener('change', function() {
+            currentDateRange = parseInt(this.value);
+            loadAnalyticsData();
+        });
+
+        // Export report (placeholder)
+        document.getElementById('export-report').addEventListener('click', function() {
+            HotelOps.showToast('info', 'Export functionality coming soon');
+        });
+    });
+
+</script>
+
+{% endblock %}

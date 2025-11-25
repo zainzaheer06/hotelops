@@ -1,0 +1,550 @@
+{% extends "base.html" %}
+
+{% block title %}Supervisor Dashboard - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="/web/supervisor/dashboard" class="border-blue-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+    <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+</a>
+<a href="/web/supervisor/staff-management" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+    <i class="fas fa-users mr-2"></i>Staff Management
+</a>
+<a href="/web/supervisor/room-assignments" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+    <i class="fas fa-clipboard-list mr-2"></i>Room Assignments
+</a>
+<a href="/web/supervisor/analytics" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+    <i class="fas fa-chart-bar mr-2"></i>Analytics
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+    <!-- Page Header -->
+    <div class="mb-8">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Supervisor Dashboard</h1>
+                <p class="mt-1 text-sm text-gray-600">Monitor and manage hotel operations in real-time</p>
+            </div>
+            <div class="flex space-x-3">
+                <button id="refresh-dashboard" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                    <i class="fas fa-sync-alt mr-2"></i>Refresh
+                </button>
+                <button id="auto-assign-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                    <i class="fas fa-magic mr-2"></i>Auto Assign
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Total Rooms -->
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-bed text-blue-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Total Rooms</dt>
+                            <dd class="text-lg font-medium text-gray-900" id="total-rooms">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clean Rooms -->
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-check-circle text-green-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Clean Rooms</dt>
+                            <dd class="text-lg font-medium text-gray-900" id="clean-rooms">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Work Orders -->
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-clipboard-list text-yellow-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Pending Work Orders</dt>
+                            <dd class="text-lg font-medium text-gray-900" id="pending-work-orders">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Staff On Duty -->
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-users text-purple-500 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Staff On Duty</dt>
+                            <dd class="text-lg font-medium text-gray-900" id="staff-on-duty">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Room Status Chart -->
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Room Status Overview</h3>
+                <button id="refresh-rooms" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+            <div class="h-64">
+                <canvas id="roomStatusChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Staff Performance Chart -->
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Staff Performance Today</h3>
+                <button id="refresh-performance" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+            <div class="h-64">
+                <canvas id="staffPerformanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Staff Performance Table -->
+    <div class="bg-white shadow rounded-lg overflow-hidden mb-8">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-medium text-gray-900">Today's Staff Performance</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Staff Member</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rooms Assigned</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rooms Completed</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Completion Rate</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Avg Duration</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="staff-performance-table" class="bg-white divide-y divide-gray-200">
+                    <!-- Staff performance data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Work Orders Summary -->
+    <div class="bg-white shadow rounded-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-medium text-gray-900">Work Orders Summary</h3>
+        </div>
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4" id="work-order-summary">
+                <!-- Work order stats will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Room Status Legend -->
+<div class="fixed bottom-4 left-4 bg-white shadow-lg rounded-lg p-4 z-40">
+    <h4 class="text-sm font-medium text-gray-900 mb-2">Room Status Legend</h4>
+    <div class="space-y-1 text-xs">
+        <div class="flex items-center">
+            <div class="w-3 h-3 bg-green-500 rounded mr-2"></div>
+            <span>Vacant Clean</span>
+        </div>
+        <div class="flex items-center">
+            <div class="w-3 h-3 bg-red-500 rounded mr-2"></div>
+            <span>Vacant Dirty</span>
+        </div>
+        <div class="flex items-center">
+            <div class="w-3 h-3 bg-blue-500 rounded mr-2"></div>
+            <span>Occupied Clean</span>
+        </div>
+        <div class="flex items-center">
+            <div class="w-3 h-3 bg-yellow-500 rounded mr-2"></div>
+            <span>Occupied Dirty</span>
+        </div>
+        <div class="flex items-center">
+            <div class="w-3 h-3 bg-purple-500 rounded mr-2"></div>
+            <span>Cleaning in Progress</span>
+        </div>
+        <div class="flex items-center">
+            <div class="w-3 h-3 bg-gray-500 rounded mr-2"></div>
+            <span>Out of Order</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Dashboard specific variables
+    let dashboardData = {};
+    let roomStatusChart;
+    let staffPerformanceChart;
+
+    // Load dashboard data from API
+    async function loadDashboardData() {
+        HotelOps.showLoading(true);
+        try {
+            const response = await HotelOps.apiRequest('/supervisor/dashboard');
+            
+            if (response && response.ok) {
+                dashboardData = await response.json();
+                updateDashboard();
+                HotelOps.showToast('success', 'Dashboard updated');
+            } else {
+                HotelOps.showToast('error', 'Failed to load dashboard data');
+            }
+        } catch (error) {
+            console.error('Error loading dashboard data:', error);
+            HotelOps.showToast('error', 'Error loading dashboard data');
+        } finally {
+            HotelOps.showLoading(false);
+        }
+    }
+
+    // Update dashboard with loaded data
+    function updateDashboard() {
+        updateStats();
+        updateRoomStatusChart();
+        updateStaffPerformanceChart();
+        updateStaffPerformanceTable();
+        updateWorkOrderSummary();
+    }
+
+    // Update dashboard statistics
+    function updateStats() {
+        const roomSummary = dashboardData.room_summary || {};
+        const totalRooms = Object.values(roomSummary).reduce((sum, count) => sum + count, 0);
+        const cleanRooms = (roomSummary.vacant_clean || 0) + (roomSummary.occupied_clean || 0);
+        const pendingWorkOrders = dashboardData.work_order_summary?.open || 0;
+        const staffOnDuty = dashboardData.staff_performance?.length || 0;
+
+        document.getElementById('total-rooms').textContent = totalRooms;
+        document.getElementById('clean-rooms').textContent = cleanRooms;
+        document.getElementById('pending-work-orders').textContent = pendingWorkOrders;
+        document.getElementById('staff-on-duty').textContent = staffOnDuty;
+    }
+
+    // Update room status chart
+    function updateRoomStatusChart() {
+        const ctx = document.getElementById('roomStatusChart').getContext('2d');
+        const roomSummary = dashboardData.room_summary || {};
+
+        if (roomStatusChart) {
+            roomStatusChart.destroy();
+        }
+
+        roomStatusChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: [
+                    'Vacant Clean',
+                    'Vacant Dirty', 
+                    'Occupied Clean',
+                    'Occupied Dirty',
+                    'Cleaning in Progress',
+                    'Out of Order'
+                ],
+                datasets: [{
+                    data: [
+                        roomSummary.vacant_clean || 0,
+                        roomSummary.vacant_dirty || 0,
+                        roomSummary.occupied_clean || 0,
+                        roomSummary.occupied_dirty || 0,
+                        roomSummary.cleaning_in_progress || 0,
+                        roomSummary.out_of_order || 0
+                    ],
+                    backgroundColor: [
+                        '#10B981', // green
+                        '#EF4444', // red
+                        '#3B82F6', // blue
+                        '#F59E0B', // yellow
+                        '#8B5CF6', // purple
+                        '#6B7280'  // gray
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Update staff performance chart
+    function updateStaffPerformanceChart() {
+        const ctx = document.getElementById('staffPerformanceChart').getContext('2d');
+        const staffPerformance = dashboardData.staff_performance || [];
+
+        if (staffPerformanceChart) {
+            staffPerformanceChart.destroy();
+        }
+
+        staffPerformanceChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: staffPerformance.map(staff => staff.name.split(' ')[0]),
+                datasets: [{
+                    label: 'Rooms Completed',
+                    data: staffPerformance.map(staff => staff.rooms_completed),
+                    backgroundColor: '#3B82F6',
+                    borderColor: '#1D4ED8',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Update staff performance table
+    function updateStaffPerformanceTable() {
+        const tbody = document.getElementById('staff-performance-table');
+        const staffPerformance = dashboardData.staff_performance || [];
+
+        tbody.innerHTML = '';
+
+        if (staffPerformance.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="px-6 py-4 text-center text-gray-500">
+                        No staff performance data available
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        staffPerformance.forEach(staff => {
+            const completionRate = staff.rooms_assigned > 0 ? 
+                Math.round((staff.rooms_completed / staff.rooms_assigned) * 100) : 0;
+            
+            const statusClass = staff.rooms_completed === staff.rooms_assigned ? 
+                'bg-green-100 text-green-800' : 
+                staff.rooms_completed > 0 ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800';
+            
+            const statusText = staff.rooms_completed === staff.rooms_assigned ? 
+                'Completed' : 
+                staff.rooms_completed > 0 ? 'In Progress' : 'Not Started';
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="flex items-center">
+                        <div class="h-10 w-10 flex-shrink-0">
+                            <div class="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
+                                <i class="fas fa-user text-gray-500"></i>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900">${staff.name}</div>
+                            <div class="text-sm text-gray-500">ID: ${staff.staff_id}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    ${staff.rooms_assigned}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    ${staff.rooms_completed}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="flex items-center">
+                        <div class="flex-1 bg-gray-200 rounded-full h-2 mr-2">
+                            <div class="bg-blue-600 h-2 rounded-full" style="width: ${completionRate}%"></div>
+                        </div>
+                        <span class="text-sm text-gray-900">${completionRate}%</span>
+                    </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    ${staff.avg_duration || 0} min
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">
+                        ${statusText}
+                    </span>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    // Update work order summary
+    function updateWorkOrderSummary() {
+        const container = document.getElementById('work-order-summary');
+        const workOrderSummary = dashboardData.work_order_summary || {};
+
+        const statuses = [
+            { key: 'open', label: 'Open', color: 'bg-red-100 text-red-800', icon: 'fa-exclamation-circle' },
+            { key: 'assigned', label: 'Assigned', color: 'bg-yellow-100 text-yellow-800', icon: 'fa-user-check' },
+            { key: 'in_progress', label: 'In Progress', color: 'bg-blue-100 text-blue-800', icon: 'fa-spinner' },
+            { key: 'completed', label: 'Completed', color: 'bg-green-100 text-green-800', icon: 'fa-check-circle' },
+            { key: 'on_hold', label: 'On Hold', color: 'bg-gray-100 text-gray-800', icon: 'fa-pause-circle' }
+        ];
+
+        container.innerHTML = '';
+
+        statuses.forEach(status => {
+            const count = workOrderSummary[status.key] || 0;
+            const card = document.createElement('div');
+            card.className = 'text-center';
+            card.innerHTML = `
+                <div class="border rounded-lg p-4 hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-center mb-2">
+                        <i class="fas ${status.icon} text-2xl text-gray-400"></i>
+                    </div>
+                    <div class="text-2xl font-bold text-gray-900">${count}</div>
+                    <div class="text-sm text-gray-600">${status.label}</div>
+                    <div class="mt-2">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${status.color}">
+                            ${status.label}
+                        </span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // Auto assign rooms
+    async function autoAssignRooms() {
+        const btn = document.getElementById('auto-assign-btn');
+        const originalText = btn.innerHTML;
+        
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Auto Assigning...';
+        
+        try {
+            const response = await HotelOps.apiRequest('/supervisor/auto-assign', {
+                method: 'POST'
+            });
+            
+            if (response && response.ok) {
+                const data = await response.json();
+                HotelOps.showToast('success', 'Rooms Auto-Assigned', data.message);
+                loadDashboardData(); // Refresh dashboard
+            } else {
+                const errorData = await response.json();
+                HotelOps.showToast('error', 'Auto Assignment Failed', errorData.error);
+            }
+        } catch (error) {
+            console.error('Auto assign error:', error);
+            HotelOps.showToast('error', 'Auto Assignment Failed', 'Network error occurred');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    }
+
+    // Socket event listeners specific to supervisor dashboard
+    function setupSocketListeners() {
+        const socket = HotelOps.socket();
+        
+        socket.on('room_status_updated', function(data) {
+            console.log('Room status updated:', data);
+            loadDashboardData();
+        });
+
+        socket.on('room_ready', function(data) {
+            console.log('Room ready:', data);
+            HotelOps.showToast('success', 'Room Ready', `Room ${data.room_number} completed by ${data.completed_by}`);
+            loadDashboardData();
+        });
+
+        socket.on('new_guest_request', function(data) {
+            console.log('New guest request:', data);
+            HotelOps.showToast('info', 'New Guest Request', `Room ${data.room_number}: ${data.title}`);
+            loadDashboardData();
+        });
+
+        socket.on('work_order_completed', function(data) {
+            console.log('Work order completed:', data);
+            HotelOps.showToast('success', 'Work Order Completed', `Completed by ${data.completed_by}`);
+            loadDashboardData();
+        });
+
+        socket.on('room_assignment_created', function(data) {
+            console.log('Room assignment created:', data);
+            HotelOps.showToast('info', 'Room Assigned', `Room ${data.room_number} assigned to ${data.staff_name}`);
+            loadDashboardData();
+        });
+    }
+
+    // Initialize dashboard
+    document.addEventListener('DOMContentLoaded', function() {
+        // Load initial data
+        loadDashboardData();
+        
+        // Setup socket listeners
+        setupSocketListeners();
+
+        // Event listeners
+        document.getElementById('refresh-dashboard').addEventListener('click', loadDashboardData);
+        document.getElementById('auto-assign-btn').addEventListener('click', autoAssignRooms);
+        document.getElementById('refresh-rooms').addEventListener('click', loadDashboardData);
+        document.getElementById('refresh-performance').addEventListener('click', loadDashboardData);
+
+        // Auto refresh every 60 seconds
+        setInterval(loadDashboardData, 60000);
+    });
+</script>
+{% endblock %}

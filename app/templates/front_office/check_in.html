@@ -1,0 +1,849 @@
+{% extends "base.html" %}
+
+{% block title %}Guest Check In - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="/web/front-office/dashboard" class="text-blue-600 hover:text-blue-800 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-tachometer-alt mr-1"></i>Dashboard
+</a>
+<a href="/web/front-office/room-status" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-bed mr-1"></i>Room Status
+</a>
+<a href="/web/front-office/guest-requests" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium relative">
+    <i class="fas fa-concierge-bell mr-1"></i>Guest Requests
+    <span id="requestsBadge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">0</span>
+</a>
+<a href="/web/front-office/check-in" class="text-blue-600 hover:text-blue-800 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-sign-in-alt mr-1"></i>Check In
+</a>
+<a href="/web/front-office/check-out" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-sign-out-alt mr-1"></i>Check Out
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">Guest Check In</h1>
+        <p class="mt-2 text-gray-600">Process guest arrivals and room assignments</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Check-in Form -->
+        <div class="lg:col-span-2">
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-user-plus mr-2"></i>Check In Guest
+                    </h2>
+                </div>
+                
+                <div class="p-6">
+                    <!-- Search for Existing Reservation -->
+                    <div class="mb-8">
+                        <h3 class="text-md font-medium text-gray-900 mb-4">Find Reservation</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Booking Reference</label>
+                                <input type="text" id="bookingReference" placeholder="Enter booking reference" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Guest Name</label>
+                                <input type="text" id="guestName" placeholder="Enter guest name" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <button onclick="searchReservation()" class="w-full md:w-auto px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                                <i class="fas fa-search mr-2"></i>Search Reservation
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Reservation Results -->
+                    <div id="reservationResults" class="hidden mb-8">
+                        <h3 class="text-md font-medium text-gray-900 mb-4">Reservation Found</h3>
+                        <div id="reservationDetails" class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <!-- Reservation details will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Check-in Form -->
+                    <form id="checkInForm" class="space-y-6">
+                        <input type="hidden" id="selectedReservationId">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">First Name *</label>
+                                <input type="text" id="firstName" required 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Last Name *</label>
+                                <input type="text" id="lastName" required 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                                <input type="email" id="email" required 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+                                <input type="tel" id="phone" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Check-in Date *</label>
+                                <input type="date" id="checkInDate" required 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Check-out Date *</label>
+                                <input type="date" id="checkOutDate" required 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Room Assignment *</label>
+                            <select id="roomAssignment" required 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">Loading available rooms...</option>
+                                <!-- Options will be loaded dynamically -->
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Number of Guests</label>
+                            <select id="numberOfGuests" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="1">1 Guest</option>
+                                <option value="2">2 Guests</option>
+                                <option value="3">3 Guests</option>
+                                <option value="4">4 Guests</option>
+                                <option value="5">5+ Guests</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Special Requests</label>
+                            <textarea id="specialRequests" rows="3" 
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      placeholder="Any special requests or preferences..."></textarea>
+                        </div>
+
+                        <div class="bg-yellow-50 border border-yellow-200 rounded-md p-4">
+                            <div class="flex">
+                                <i class="fas fa-exclamation-triangle text-yellow-500 mt-1 mr-3"></i>
+                                <div>
+                                    <h4 class="text-sm font-medium text-yellow-800">Pre-Check-in Verification</h4>
+                                    <div class="mt-2 space-y-2">
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="idVerified" class="mr-2">
+                                            <span class="text-sm text-yellow-700">ID/Passport verified</span>
+                                        </label>
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="paymentConfirmed" class="mr-2">
+                                            <span class="text-sm text-yellow-700">Payment method confirmed</span>
+                                        </label>
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="policiesExplained" class="mr-2">
+                                            <span class="text-sm text-yellow-700">Hotel policies explained</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end space-x-4">
+                            <button type="button" onclick="clearForm()" 
+                                    class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                                Clear Form
+                            </button>
+                            <button type="submit" 
+                                    class="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                                <i class="fas fa-key mr-2"></i>Complete Check-in
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="lg:col-span-1 space-y-6">
+            <!-- Available Rooms -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-bed mr-2"></i>Available Rooms
+                    </h3>
+                </div>
+                <div class="p-4">
+                    <div id="availableRoomsList" class="space-y-3">
+                        <p class="text-gray-500 text-sm">Loading available rooms...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Check-ins -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-clock mr-2"></i>Recent Check-ins
+                    </h3>
+                </div>
+                <div class="p-4">
+                    <div id="recentCheckInsList" class="space-y-3">
+                        <p class="text-gray-500 text-sm">Loading recent check-ins...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-bolt mr-2"></i>Quick Actions
+                    </h3>
+                </div>
+                <div class="p-4 space-y-3">
+                    <button onclick="createWalkInReservation()" 
+                            class="w-full text-left px-4 py-3 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200">
+                        <i class="fas fa-walking text-blue-600 mr-3"></i>
+                        <span class="font-medium text-blue-900">Walk-in Guest</span>
+                        <p class="text-sm text-blue-700 mt-1">Create reservation for walk-in guest</p>
+                    </button>
+                    
+                    <button onclick="viewRoomStatus()" 
+                            class="w-full text-left px-4 py-3 bg-green-50 hover:bg-green-100 rounded-lg border border-green-200">
+                        <i class="fas fa-eye text-green-600 mr-3"></i>
+                        <span class="font-medium text-green-900">Room Status</span>
+                        <p class="text-sm text-green-700 mt-1">View all room availability</p>
+                    </button>
+                    
+                    <button onclick="generateKeyCard()" 
+                            class="w-full text-left px-4 py-3 bg-purple-50 hover:bg-purple-100 rounded-lg border border-purple-200">
+                        <i class="fas fa-key text-purple-600 mr-3"></i>
+                        <span class="font-medium text-purple-900">Generate Key Card</span>
+                        <p class="text-sm text-purple-700 mt-1">Create additional key cards</p>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Walk-in Guest Modal -->
+<div id="walkInModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative top-20 mx-auto p-5 border w-11/12 max-w-md shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Walk-in Guest Registration</h3>
+            <form id="walkInForm">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Guest Name *</label>
+                        <input type="text" id="walkInName" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Stay Duration</label>
+                        <select id="walkInDuration" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="1">1 night</option>
+                            <option value="2">2 nights</option>
+                            <option value="3">3 nights</option>
+                            <option value="7">1 week</option>
+                            <option value="custom">Custom dates</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Room Type Preference</label>
+                        <select id="walkInRoomType" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Any available</option>
+                            <option value="standard">Standard</option>
+                            <option value="deluxe">Deluxe</option>
+                            <option value="suite">Suite</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button type="button" onclick="closeWalkInModal()" 
+                            class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                            class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        Create Reservation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let availableRooms = [];
+    let recentCheckIns = [];
+    let selectedReservation = null;
+
+    // Session-based API request helper
+    async function apiRequest(endpoint, options = {}) {
+        const defaultOptions = {
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            credentials: 'same-origin'  // Include session cookies
+        };
+
+        const mergedOptions = {
+            ...defaultOptions,
+            ...options,
+            headers: {
+                ...defaultOptions.headers,
+                ...options.headers
+            }
+        };
+
+        try {
+            const response = await fetch(`/api/v1${endpoint}`, mergedOptions);
+            
+            if (response.status === 401 || response.status === 403) {
+                // Session expired, redirect to login
+                window.location.href = '/web/auth/login';
+                return null;
+            }
+            
+            return response;
+        } catch (error) {
+            console.error('API request failed:', error);
+            showToast('error', 'Network error occurred');
+            return null;
+        }
+    }
+
+    // Toast notification helper
+    function showToast(type, title, message = '') {
+        if (typeof HotelOps !== 'undefined' && HotelOps.showToast) {
+            HotelOps.showToast(type, title, message);
+        } else {
+            // Fallback alert
+            alert(`${title}: ${message}`);
+        }
+    }
+
+    // Loading helper
+    function showLoading(show) {
+        if (typeof HotelOps !== 'undefined' && HotelOps.showLoading) {
+            HotelOps.showLoading(show);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initializePage();
+        setupEventListeners();
+        setDefaultDates();
+        
+        // Setup real-time updates if available
+        if (typeof HotelOps !== 'undefined' && HotelOps.socket && HotelOps.socket()) {
+            HotelOps.socket().on('room_status_updated', function(data) {
+                if (data.status === 'vacant_clean' || data.status === 'vacant_dirty') {
+                    loadAvailableRooms();
+                }
+            });
+
+            HotelOps.socket().on('guest_checked_in', function(data) {
+                loadRecentCheckIns();
+                loadAvailableRooms();
+                showToast('success', 'Guest checked in', `Room ${data.room_number}`);
+            });
+        }
+    });
+
+    function setupEventListeners() {
+        document.getElementById('checkInForm').addEventListener('submit', handleCheckIn);
+        document.getElementById('walkInForm').addEventListener('submit', handleWalkInReservation);
+        document.getElementById('bookingReference').addEventListener('input', enableSearchButton);
+        document.getElementById('guestName').addEventListener('input', enableSearchButton);
+        document.getElementById('checkInDate').addEventListener('change', loadAvailableRooms);
+        document.getElementById('checkOutDate').addEventListener('change', loadAvailableRooms);
+    }
+
+    function setDefaultDates() {
+        const today = new Date();
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+
+        document.getElementById('checkInDate').value = today.toISOString().split('T')[0];
+        document.getElementById('checkOutDate').value = tomorrow.toISOString().split('T')[0];
+    }
+
+    async function initializePage() {
+        await loadAvailableRooms();
+        await loadRecentCheckIns();
+    }
+
+    async function loadAvailableRooms() {
+        try {
+            const checkInDate = document.getElementById('checkInDate').value;
+            const checkOutDate = document.getElementById('checkOutDate').value;
+            
+            const response = await apiRequest(`/front-office/available-rooms?check_in=${checkInDate}&check_out=${checkOutDate}`);
+            if (response && response.ok) {
+                const data = await response.json();
+                availableRooms = data.rooms || [];
+                displayAvailableRooms();
+                updateRoomSelect();
+            } else {
+                console.error('Failed to load available rooms');
+                availableRooms = [];
+                displayAvailableRooms();
+                updateRoomSelect();
+            }
+        } catch (error) {
+            console.error('Failed to load available rooms:', error);
+            availableRooms = [];
+            displayAvailableRooms();
+            updateRoomSelect();
+        }
+    }
+
+    function displayAvailableRooms() {
+        const container = document.getElementById('availableRoomsList');
+        container.innerHTML = '';
+
+        if (availableRooms.length === 0) {
+            container.innerHTML = '<p class="text-gray-500 text-sm">No rooms available for selected dates</p>';
+            return;
+        }
+
+        availableRooms.forEach(room => {
+            const roomElement = document.createElement('div');
+            roomElement.className = 'flex justify-between items-center p-3 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 cursor-pointer';
+            roomElement.onclick = () => selectRoom(room.id);
+            
+            roomElement.innerHTML = `
+                <div>
+                    <div class="font-medium text-green-900">Room ${room.number}</div>
+                    <div class="text-sm text-green-700">${(room.room_type || '').replace('_', ' ').toUpperCase()}</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-sm font-medium text-green-900">Floor ${room.floor}</div>
+                    <div class="text-xs text-green-600">Max: ${room.max_occupancy || 2}</div>
+                </div>
+            `;
+            
+            container.appendChild(roomElement);
+        });
+    }
+
+    function updateRoomSelect() {
+        const select = document.getElementById('roomAssignment');
+        select.innerHTML = '<option value="">Select Available Room</option>';
+
+        availableRooms.forEach(room => {
+            const option = document.createElement('option');
+            option.value = room.id;
+            option.textContent = `Room ${room.number} - ${(room.room_type || '').replace('_', ' ').toUpperCase()} (Floor ${room.floor})`;
+            select.appendChild(option);
+        });
+    }
+
+    function selectRoom(roomId) {
+        document.getElementById('roomAssignment').value = roomId;
+        // Highlight selected room
+        document.querySelectorAll('#availableRoomsList > div').forEach(el => {
+            el.classList.remove('ring-2', 'ring-blue-500');
+        });
+        event.currentTarget.classList.add('ring-2', 'ring-blue-500');
+    }
+
+    async function loadRecentCheckIns() {
+        try {
+            const response = await apiRequest('/front-office/recent-checkins');
+            if (response && response.ok) {
+                const data = await response.json();
+                recentCheckIns = data.checkins || [];
+                displayRecentCheckIns();
+            } else {
+                recentCheckIns = [];
+                displayRecentCheckIns();
+            }
+        } catch (error) {
+            console.error('Failed to load recent check-ins:', error);
+            recentCheckIns = [];
+            displayRecentCheckIns();
+        }
+    }
+
+    function displayRecentCheckIns() {
+        const container = document.getElementById('recentCheckInsList');
+        container.innerHTML = '';
+
+        if (recentCheckIns.length === 0) {
+            container.innerHTML = '<p class="text-gray-500 text-sm">No recent check-ins today</p>';
+            return;
+        }
+
+        recentCheckIns.slice(0, 5).forEach(checkIn => {
+            const checkInElement = document.createElement('div');
+            checkInElement.className = 'p-3 bg-blue-50 border border-blue-200 rounded-lg';
+            
+            checkInElement.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <div>
+                        <div class="font-medium text-blue-900">${checkIn.guest_name || 'Unknown'}</div>
+                        <div class="text-sm text-blue-700">Room ${checkIn.room_number || 'N/A'}</div>
+                    </div>
+                    <div class="text-xs text-blue-600">
+                        ${formatTime(checkIn.check_in_time || new Date())}
+                    </div>
+                </div>
+            `;
+            
+            container.appendChild(checkInElement);
+        });
+    }
+
+    function enableSearchButton() {
+        const bookingRef = document.getElementById('bookingReference').value;
+        const guestName = document.getElementById('guestName').value;
+        // Enable search when either field has content
+        // This is just for UX, actual implementation would be in searchReservation()
+    }
+
+    async function searchReservation() {
+        const bookingRef = document.getElementById('bookingReference').value.trim();
+        const guestName = document.getElementById('guestName').value.trim();
+
+        if (!bookingRef && !guestName) {
+            showToast('error', 'Please enter booking reference or guest name');
+            return;
+        }
+
+        showLoading(true);
+        try {
+            const params = new URLSearchParams();
+            if (bookingRef) params.append('booking_reference', bookingRef);
+            if (guestName) params.append('guest_name', guestName);
+
+            const response = await apiRequest(`/front-office/search-reservation?${params}`);
+            if (response && response.ok) {
+                const data = await response.json();
+                if (data.reservations && data.reservations.length > 0) {
+                    displayReservationResults(data.reservations);
+                } else {
+                    showToast('warning', 'No reservations found');
+                    document.getElementById('reservationResults').classList.add('hidden');
+                }
+            } else {
+                const error = await response.json();
+                showToast('error', 'Search failed', error.error || 'Unknown error');
+            }
+        } catch (error) {
+            showToast('error', 'Search failed');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function displayReservationResults(reservations) {
+        const resultsDiv = document.getElementById('reservationResults');
+        const detailsDiv = document.getElementById('reservationDetails');
+        
+        if (reservations.length === 1) {
+            const reservation = reservations[0];
+            selectedReservation = reservation;
+            
+            detailsDiv.innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <h4 class="font-semibold text-blue-900 mb-2">Guest Information</h4>
+                        <div class="space-y-1 text-sm">
+                            <div><span class="font-medium">Name:</span> ${reservation.guest.user.first_name} ${reservation.guest.user.last_name}</div>
+                            <div><span class="font-medium">Email:</span> ${reservation.guest.user.email}</div>
+                            ${reservation.guest.user.phone ? `<div><span class="font-medium">Phone:</span> ${reservation.guest.user.phone}</div>` : ''}
+                            <div><span class="font-medium">Booking Ref:</span> ${reservation.guest.booking_reference}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-blue-900 mb-2">Reservation Details</h4>
+                        <div class="space-y-1 text-sm">
+                            <div><span class="font-medium">Check-in:</span> ${formatDate(reservation.guest.check_in_date)}</div>
+                            <div><span class="font-medium">Check-out:</span> ${formatDate(reservation.guest.check_out_date)}</div>
+                            ${reservation.guest.preferences ? `<div><span class="font-medium">Preferences:</span> ${JSON.stringify(reservation.guest.preferences)}</div>` : ''}
+                            ${reservation.guest.special_requests ? `<div><span class="font-medium">Special Requests:</span> ${reservation.guest.special_requests}</div>` : ''}
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 flex justify-end">
+                    <button onclick="useReservationDetails()" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        Use This Reservation
+                    </button>
+                </div>
+            `;
+        } else {
+            // Multiple reservations found - show selection
+            detailsDiv.innerHTML = `
+                <h4 class="font-semibold text-blue-900 mb-3">Multiple Reservations Found</h4>
+                <div class="space-y-2">
+                    ${reservations.map(reservation => `
+                        <div class="p-3 border border-blue-300 rounded cursor-pointer hover:bg-blue-100" 
+                             onclick="selectReservation(${JSON.stringify(reservation).replace(/"/g, '&quot;')})">
+                            <div class="flex justify-between">
+                                <div>
+                                    <div class="font-medium">${reservation.guest.user.first_name} ${reservation.guest.user.last_name}</div>
+                                    <div class="text-sm text-gray-600">Ref: ${reservation.guest.booking_reference}</div>
+                                </div>
+                                <div class="text-right text-sm">
+                                    <div>${formatDate(reservation.guest.check_in_date)}</div>
+                                    <div class="text-gray-600">${formatDate(reservation.guest.check_out_date)}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+        
+        resultsDiv.classList.remove('hidden');
+    }
+
+    function selectReservation(reservation) {
+        selectedReservation = reservation;
+        displayReservationResults([reservation]);
+    }
+
+    function useReservationDetails() {
+        if (!selectedReservation) return;
+
+        const guest = selectedReservation.guest;
+        const user = guest.user;
+
+        document.getElementById('selectedReservationId').value = guest.id;
+        document.getElementById('firstName').value = user.first_name;
+        document.getElementById('lastName').value = user.last_name;
+        document.getElementById('email').value = user.email;
+        document.getElementById('phone').value = user.phone || '';
+        document.getElementById('checkInDate').value = guest.check_in_date.split('T')[0];
+        document.getElementById('checkOutDate').value = guest.check_out_date.split('T')[0];
+        document.getElementById('specialRequests').value = guest.special_requests || '';
+
+        // Reload available rooms for the new dates
+        loadAvailableRooms();
+
+        showToast('success', 'Reservation details loaded');
+    }
+
+    async function handleCheckIn(event) {
+        event.preventDefault();
+
+        // Validate required checkboxes
+        const idVerified = document.getElementById('idVerified').checked;
+        const paymentConfirmed = document.getElementById('paymentConfirmed').checked;
+        const policiesExplained = document.getElementById('policiesExplained').checked;
+
+        if (!idVerified || !paymentConfirmed || !policiesExplained) {
+            showToast('error', 'Please complete all pre-check-in verifications');
+            return;
+        }
+
+        const formData = {
+            reservation_id: document.getElementById('selectedReservationId').value || null,
+            first_name: document.getElementById('firstName').value,
+            last_name: document.getElementById('lastName').value,
+            email: document.getElementById('email').value,
+            phone: document.getElementById('phone').value,
+            check_in_date: document.getElementById('checkInDate').value,
+            check_out_date: document.getElementById('checkOutDate').value,
+            room_id: parseInt(document.getElementById('roomAssignment').value),
+            number_of_guests: parseInt(document.getElementById('numberOfGuests').value),
+            special_requests: document.getElementById('specialRequests').value
+        };
+
+        if (!formData.room_id) {
+            showToast('error', 'Please select a room');
+            return;
+        }
+
+        showLoading(true);
+        try {
+            const response = await apiRequest('/front-office/check-in', {
+                method: 'POST',
+                body: JSON.stringify(formData)
+            });
+
+            if (response && response.ok) {
+                const data = await response.json();
+                showToast('success', 'Guest checked in successfully!', `Room ${data.room.number} assigned`);
+                
+                // Reset form and refresh data
+                clearForm();
+                loadAvailableRooms();
+                loadRecentCheckIns();
+                
+                // Show success details
+                showCheckInSuccess(data);
+            } else {
+                const error = await response.json();
+                showToast('error', 'Check-in failed', error.error || 'Unknown error');
+            }
+        } catch (error) {
+            console.error('Check-in error:', error);
+            showToast('error', 'Check-in failed');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function showCheckInSuccess(data) {
+        // Could show a modal with key card info, room details, etc.
+        const room = data.room;
+        const guest = data.guest;
+        
+        setTimeout(() => {
+            if (confirm(`Check-in completed for ${guest.user.first_name} ${guest.user.last_name} in Room ${room.number}.\n\nWould you like to generate a key card now?`)) {
+                generateKeyCard(room.number);
+            }
+        }, 1000);
+    }
+
+    function clearForm() {
+        document.getElementById('checkInForm').reset();
+        document.getElementById('selectedReservationId').value = '';
+        document.getElementById('reservationResults').classList.add('hidden');
+        document.getElementById('bookingReference').value = '';
+        document.getElementById('guestName').value = '';
+        selectedReservation = null;
+        setDefaultDates();
+        
+        // Clear verifications
+        document.getElementById('idVerified').checked = false;
+        document.getElementById('paymentConfirmed').checked = false;
+        document.getElementById('policiesExplained').checked = false;
+    }
+
+    function createWalkInReservation() {
+        document.getElementById('walkInModal').classList.remove('hidden');
+    }
+
+    function closeWalkInModal() {
+        document.getElementById('walkInModal').classList.add('hidden');
+        document.getElementById('walkInForm').reset();
+    }
+
+    async function handleWalkInReservation(event) {
+        event.preventDefault();
+
+        const name = document.getElementById('walkInName').value;
+        const duration = document.getElementById('walkInDuration').value;
+        const roomType = document.getElementById('walkInRoomType').value;
+
+        const checkInDate = new Date();
+        const checkOutDate = new Date(checkInDate);
+        
+        if (duration === 'custom') {
+            // Would show date pickers
+            showToast('info', 'Custom date selection coming soon');
+            return;
+        } else {
+            checkOutDate.setDate(checkOutDate.getDate() + parseInt(duration));
+        }
+
+        showLoading(true);
+        try {
+            const response = await apiRequest('/front-office/create-walkin-reservation', {
+                method: 'POST',
+                body: JSON.stringify({
+                    guest_name: name,
+                    check_in_date: checkInDate.toISOString().split('T')[0],
+                    check_out_date: checkOutDate.toISOString().split('T')[0],
+                    preferred_room_type: roomType
+                })
+            });
+
+            if (response && response.ok) {
+                const data = await response.json();
+                showToast('success', 'Walk-in reservation created');
+                closeWalkInModal();
+                
+                // Pre-fill form with walk-in details
+                const names = name.split(' ');
+                document.getElementById('firstName').value = names[0];
+                document.getElementById('lastName').value = names.slice(1).join(' ') || '';
+                document.getElementById('checkInDate').value = checkInDate.toISOString().split('T')[0];
+                document.getElementById('checkOutDate').value = checkOutDate.toISOString().split('T')[0];
+                
+                loadAvailableRooms();
+            } else {
+                const error = await response.json();
+                showToast('error', 'Failed to create reservation', error.error || 'Unknown error');
+            }
+        } catch (error) {
+            console.error('Walk-in reservation error:', error);
+            showToast('error', 'Failed to create reservation');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function viewRoomStatus() {
+        window.location.href = '/web/front-office/room-status';
+    }
+
+    function generateKeyCard(roomNumber = null) {
+        if (!roomNumber) {
+            const roomSelect = document.getElementById('roomAssignment');
+            if (!roomSelect.value) {
+                showToast('error', 'Please select a room first');
+                return;
+            }
+            const selectedRoom = availableRooms.find(r => r.id == roomSelect.value);
+            roomNumber = selectedRoom ? selectedRoom.number : 'Unknown';
+        }
+        
+        showToast('info', `Key card generated for Room ${roomNumber}`, 'Please provide to guest');
+    }
+
+    function formatTime(timestamp) {
+        const date = new Date(timestamp);
+        return date.toLocaleTimeString('en-US', { 
+            hour: '2-digit', 
+            minute: '2-digit',
+            hour12: true 
+        });
+    }
+
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'short', 
+            day: 'numeric' 
+        });
+    }
+
+    // Make functions available globally
+    window.searchReservation = searchReservation;
+    window.useReservationDetails = useReservationDetails;
+    window.selectReservation = selectReservation;
+    window.selectRoom = selectRoom;
+    window.clearForm = clearForm;
+    window.createWalkInReservation = createWalkInReservation;
+    window.closeWalkInModal = closeWalkInModal;
+    window.viewRoomStatus = viewRoomStatus;
+    window.generateKeyCard = generateKeyCard;
+</script>
+{% endblock %}

@@ -1,0 +1,852 @@
+{% extends "base.html" %}
+
+{% block title %}Guest Check Out - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('web.front_office_dashboard') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-tachometer-alt mr-1"></i>Dashboard
+</a>
+<a href="{{ url_for('web.room_status') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-bed mr-1"></i>Room Status
+</a>
+<a href="{{ url_for('web.guest_requests') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-concierge-bell mr-1"></i>Guest Requests
+</a>
+<a href="{{ url_for('web.check_in') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-sign-in-alt mr-1"></i>Check In
+</a>
+<a href="{{ url_for('web.check_out') }}" class="text-blue-600 hover:text-blue-800 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-sign-out-alt mr-1"></i>Check Out
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">Guest Check Out</h1>
+        <p class="mt-2 text-gray-600">Process guest departures and room maintenance</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Check-out Form -->
+        <div class="lg:col-span-2">
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Process Check Out
+                    </h2>
+                </div>
+                
+                <div class="p-6">
+                    <!-- Search for Guest -->
+                    <div class="mb-8">
+                        <h3 class="text-md font-medium text-gray-900 mb-4">Find Guest</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Room Number</label>
+                                <input type="text" id="roomNumber" placeholder="Enter room number" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Guest Name</label>
+                                <input type="text" id="guestNameSearch" placeholder="Enter guest name" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="flex items-end">
+                                <button onclick="searchGuest()" class="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                                    <i class="fas fa-search mr-2"></i>Search Guest
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Guest Information -->
+                    <div id="guestInfo" class="hidden mb-8">
+                        <h3 class="text-md font-medium text-gray-900 mb-4">Guest Information</h3>
+                        <div id="guestDetails" class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                            <!-- Guest details will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Check-out Form -->
+                    <form id="checkOutForm" class="space-y-6">
+                        <input type="hidden" id="selectedGuestId">
+                        <input type="hidden" id="selectedRoomId">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Check-out Date *</label>
+                                <input type="date" id="checkOutDate" required 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Check-out Time *</label>
+                                <input type="time" id="checkOutTime" required 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Room Condition Assessment</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Overall Condition</label>
+                                    <select id="roomCondition" onchange="handleRoomConditionChange()"
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option value="excellent">Excellent</option>
+                                        <option value="good" selected>Good</option>
+                                        <option value="fair">Fair</option>
+                                        <option value="poor">Poor</option>
+                                        <option value="damaged">Damaged</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Maintenance Required</label>
+                                    <select id="maintenanceRequired" 
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option value="none">None</option>
+                                        <option value="minor">Minor</option>
+                                        <option value="major">Major</option>
+                                        <option value="urgent">Urgent</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Charges -->
+                        <div>
+                            <h4 class="text-md font-medium text-gray-900 mb-4">Additional Charges</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Minibar Charges</label>
+                                    <input type="number" step="0.01" min="0" id="minibarCharges" value="0"
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Damage Charges</label>
+                                    <input type="number" step="0.01" min="0" id="damageCharges" value="0"
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Other Charges</label>
+                                    <input type="number" step="0.01" min="0" id="otherCharges" value="0"
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Checkout Checklist -->
+                        <div>
+                            <h4 class="text-md font-medium text-gray-900 mb-4">Check-out Checklist</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-3">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="keyCardsReturned" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-2 text-sm text-gray-700">Key cards returned</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="minibarChecked" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-2 text-sm text-gray-700">Minibar checked</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="damageSurvey" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-2 text-sm text-gray-700">Damage survey completed</span>
+                                    </label>
+                                </div>
+                                <div class="space-y-3">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="amenitiesChecked" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-2 text-sm text-gray-700">Amenities checked</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="safeEmptied" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-2 text-sm text-gray-700">Safe emptied</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="lostAndFound" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-2 text-sm text-gray-700">Lost & found checked</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment & Settlement -->
+                        <div>
+                            <h4 class="text-md font-medium text-gray-900 mb-4">Payment & Settlement</h4>
+                            <div class="space-y-3">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="finalBillReviewed" required class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="ml-2 text-sm text-gray-700">Final bill reviewed with guest *</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="paymentProcessed" required class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="ml-2 text-sm text-gray-700">Payment processed *</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="receiptProvided" required class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="ml-2 text-sm text-gray-700">Receipt provided to guest *</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Additional Notes</label>
+                            <textarea id="checkOutNotes" rows="3" placeholder="Any additional notes about the check-out..."
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                        </div>
+
+                        <div class="flex justify-end space-x-4">
+                            <button type="button" onclick="clearCheckOutForm()" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50">
+                                Clear Form
+                            </button>
+                            <button type="submit" class="px-6 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">
+                                <i class="fas fa-sign-out-alt mr-2"></i>Process Check-Out
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-6">
+            <!-- Today's Departures -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-calendar-day mr-2"></i>Today's Departures
+                    </h3>
+                </div>
+                <div class="p-6">
+                    <div id="todayDeparturesList" class="space-y-3">
+                        <!-- Today's departures will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Check-outs -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-history mr-2"></i>Recent Check-outs
+                    </h3>
+                </div>
+                <div class="p-6">
+                    <div id="recentCheckOutsList" class="space-y-3">
+                        <!-- Recent check-outs will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rooms Needing Attention -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>Rooms Needing Attention
+                    </h3>
+                </div>
+                <div class="p-6">
+                    <div id="roomsNeedingAttention" class="space-y-3">
+                        <!-- Rooms needing attention will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Check-out Confirmation Modal -->
+<div id="checkOutConfirmModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative top-20 mx-auto p-5 border w-11/12 max-w-lg shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Check-out Summary</h3>
+            <div id="checkOutSummary">
+                <!-- Check-out summary will be loaded here -->
+            </div>
+            <div class="flex justify-end space-x-3 mt-6">
+                <button type="button" onclick="closeCheckOutConfirmModal()" 
+                        class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                    Cancel
+                </button>
+                <button onclick="confirmCheckOut()" 
+                        class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">
+                    Confirm Check-out
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // ========================================
+// Complete Check-Out JavaScript Functions
+// ========================================
+
+let selectedGuest = null;
+let checkOutData = null;
+let todayDepartures = [];
+let recentCheckOuts = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializePage();
+    setupEventListeners();
+    setDefaultDateTime();
+    
+    // Setup real-time updates
+    if (window.HotelOps && window.HotelOps.socket) {
+        const socket = window.HotelOps.socket();
+        if (socket) {
+            socket.on('guest_checked_out', function(data) {
+                loadTodayDepartures();
+                loadRecentCheckOuts();
+                loadRoomsNeedingAttention();
+                window.HotelOps.showToast('success', 'Guest checked out', `Room ${data.room_number}`);
+            });
+
+            socket.on('room_status_updated', function(data) {
+                if (data.new_status === 'vacant_dirty' || data.new_status === 'cleaning_in_progress') {
+                    loadRoomsNeedingAttention();
+                }
+            });
+        }
+    }
+});
+
+function initializePage() {
+    loadTodayDepartures();
+    loadRecentCheckOuts();
+    loadRoomsNeedingAttention();
+}
+
+function setupEventListeners() {
+    document.getElementById('checkOutForm').addEventListener('submit', handleCheckOutSubmit);
+    document.getElementById('roomNumber').addEventListener('input', autoSearchByRoom);
+    document.getElementById('roomCondition').addEventListener('change', handleRoomConditionChange);
+}
+
+function setDefaultDateTime() {
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+    const currentTime = now.toTimeString().slice(0, 5);
+    
+    document.getElementById('checkOutDate').value = today;
+    document.getElementById('checkOutTime').value = currentTime;
+}
+
+function autoSearchByRoom() {
+    const roomNumber = document.getElementById('roomNumber').value;
+    if (roomNumber.length >= 3) {
+        setTimeout(searchGuest, 300);
+    }
+}
+
+async function searchGuest() {
+    const roomNumber = document.getElementById('roomNumber').value.trim();
+    const guestName = document.getElementById('guestNameSearch').value.trim();
+
+    if (!roomNumber && !guestName) {
+        showToast('error', 'Please enter room number or guest name');
+        return;
+    }
+
+    showLoading(true);
+    try {
+        const params = new URLSearchParams();
+        if (roomNumber) params.append('room_number', roomNumber);
+        if (guestName) params.append('guest_name', guestName);
+
+        const response = await fetch(`/api/front-office/search-reservation?${params}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            if (data.reservations && data.reservations.length > 0) {
+                // Find currently checked-in guest
+                const currentGuest = data.reservations.find(r => r.guest.room_id);
+                if (currentGuest) {
+                    selectedGuest = currentGuest.guest;
+                    displayGuestInfo(selectedGuest);
+                } else {
+                    showToast('warning', 'No currently checked-in guest found');
+                    document.getElementById('guestInfo').classList.add('hidden');
+                    selectedGuest = null;
+                }
+            } else {
+                showToast('warning', 'No guest found for the search criteria');
+                document.getElementById('guestInfo').classList.add('hidden');
+                selectedGuest = null;
+            }
+        } else {
+            const error = await response.json();
+            showToast('error', error.error || 'Search failed');
+        }
+    } catch (error) {
+        console.error('Search error:', error);
+        showToast('error', 'Search failed');
+    } finally {
+        showLoading(false);
+    }
+}
+
+function displayGuestInfo(guest) {
+    const guestDetails = document.getElementById('guestDetails');
+    const room = guest.room;
+    const user = guest.user;
+
+    guestDetails.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <h4 class="font-semibold text-blue-900 mb-3">Guest Information</h4>
+                <div class="space-y-2 text-sm">
+                    <div><span class="font-medium">Name:</span> ${user.first_name} ${user.last_name}</div>
+                    <div><span class="font-medium">Email:</span> ${user.email}</div>
+                    ${user.phone ? `<div><span class="font-medium">Phone:</span> ${user.phone}</div>` : ''}
+                    <div><span class="font-medium">Booking Ref:</span> ${guest.booking_reference}</div>
+                    <div><span class="font-medium">Check-in:</span> ${formatDate(guest.check_in_date)}</div>
+                    <div><span class="font-medium">Scheduled Check-out:</span> ${formatDate(guest.check_out_date)}</div>
+                </div>
+            </div>
+            <div>
+                <h4 class="font-semibold text-blue-900 mb-3">Room Information</h4>
+                <div class="space-y-2 text-sm">
+                    <div><span class="font-medium">Room Number:</span> ${room.number}</div>
+                    <div><span class="font-medium">Room Type:</span> ${room.room_type ? room.room_type.replace('_', ' ').toUpperCase() : 'Standard'}</div>
+                    <div><span class="font-medium">Floor:</span> ${room.floor}</div>
+                    <div><span class="font-medium">Current Status:</span> ${room.status ? room.status.replace('_', ' ').toUpperCase() : 'Occupied'}</div>
+                </div>
+            </div>
+        </div>
+        
+        ${guest.special_requests ? `
+            <div class="mt-4">
+                <h5 class="font-medium text-blue-900 mb-2">Special Requests</h5>
+                <p class="text-sm text-blue-700 bg-blue-100 p-3 rounded">${guest.special_requests}</p>
+            </div>
+        ` : ''}
+    `;
+
+    // Pre-fill form fields
+    document.getElementById('selectedGuestId').value = guest.id;
+    document.getElementById('selectedRoomId').value = room.id;
+
+    document.getElementById('guestInfo').classList.remove('hidden');
+}
+
+function handleRoomConditionChange() {
+    const condition = document.getElementById('roomCondition').value;
+    const maintenanceSelect = document.getElementById('maintenanceRequired');
+    
+    // Auto-suggest maintenance level based on room condition
+    if (condition === 'damaged') {
+        maintenanceSelect.value = 'major';
+    } else if (condition === 'poor') {
+        maintenanceSelect.value = 'minor';
+    } else {
+        maintenanceSelect.value = 'none';
+    }
+}
+
+async function handleCheckOutSubmit(event) {
+    event.preventDefault();
+
+    if (!selectedGuest) {
+        showToast('error', 'Please search and select a guest first');
+        return;
+    }
+
+    // Validate required checkboxes
+    const finalBillReviewed = document.getElementById('finalBillReviewed').checked;
+    const paymentProcessed = document.getElementById('paymentProcessed').checked;
+    const receiptProvided = document.getElementById('receiptProvided').checked;
+
+    if (!finalBillReviewed || !paymentProcessed || !receiptProvided) {
+        showToast('error', 'Please complete all payment and settlement requirements');
+        return;
+    }
+
+    // Collect form data
+    checkOutData = {
+        room_id: selectedGuest.room.id,
+        checkout_date: document.getElementById('checkOutDate').value,
+        checkout_time: document.getElementById('checkOutTime').value,
+        room_condition: document.getElementById('roomCondition').value,
+        maintenance_required: document.getElementById('maintenanceRequired').value,
+        additional_charges: {
+            minibar: parseFloat(document.getElementById('minibarCharges').value) || 0,
+            damages: parseFloat(document.getElementById('damageCharges').value) || 0,
+            other: parseFloat(document.getElementById('otherCharges').value) || 0
+        },
+        checklist: {
+            key_cards_returned: document.getElementById('keyCardsReturned').checked,
+            minibar_checked: document.getElementById('minibarChecked').checked,
+            damage_survey: document.getElementById('damageSurvey').checked,
+            amenities_checked: document.getElementById('amenitiesChecked').checked,
+            safe_emptied: document.getElementById('safeEmptied').checked,
+            lost_and_found: document.getElementById('lostAndFound').checked
+        },
+        notes: document.getElementById('checkOutNotes').value
+    };
+
+    // Show confirmation modal
+    showCheckOutConfirmation(checkOutData);
+}
+
+function showCheckOutConfirmation(data) {
+    const modal = document.getElementById('checkOutConfirmModal');
+    const summary = document.getElementById('checkOutSummary');
+    
+    const totalCharges = data.additional_charges.minibar + data.additional_charges.damages + data.additional_charges.other;
+    
+    summary.innerHTML = `
+        <div class="space-y-4">
+            <div class="bg-gray-50 p-4 rounded">
+                <h4 class="font-medium text-gray-900 mb-2">Guest: ${selectedGuest.user.first_name} ${selectedGuest.user.last_name}</h4>
+                <p class="text-sm text-gray-600">Room ${selectedGuest.room.number} • ${data.checkout_date} at ${data.checkout_time}</p>
+            </div>
+            
+            <div>
+                <h5 class="font-medium text-gray-900 mb-2">Room Condition</h5>
+                <p class="text-sm">${data.room_condition.toUpperCase()} ${data.maintenance_required !== 'none' ? 
+                    `• ${data.maintenance_required.toUpperCase()} maintenance required` : ''}</p>
+            </div>
+            
+            ${totalCharges > 0 ? `
+                <div>
+                    <h5 class="font-medium text-gray-900 mb-2">Additional Charges</h5>
+                    <div class="text-sm space-y-1">
+                        ${data.additional_charges.minibar > 0 ? `<div>Minibar: $${data.additional_charges.minibar.toFixed(2)}</div>` : ''}
+                        ${data.additional_charges.damages > 0 ? `<div>Damages: $${data.additional_charges.damages.toFixed(2)}</div>` : ''}
+                        ${data.additional_charges.other > 0 ? `<div>Other: $${data.additional_charges.other.toFixed(2)}</div>` : ''}
+                        <div class="font-medium border-t pt-1">Total: $${totalCharges.toFixed(2)}</div>
+                    </div>
+                </div>
+            ` : ''}
+            
+            ${data.notes ? `
+                <div>
+                    <h5 class="font-medium text-gray-900 mb-2">Notes</h5>
+                    <p class="text-sm bg-yellow-50 p-2 rounded">${data.notes}</p>
+                </div>
+            ` : ''}
+        </div>
+    `;
+    
+    modal.classList.remove('hidden');
+}
+
+function closeCheckOutConfirmModal() {
+    document.getElementById('checkOutConfirmModal').classList.add('hidden');
+}
+
+async function confirmCheckOut() {
+    if (!checkOutData) return;
+
+    showLoading(true);
+    try {
+        const response = await fetch('/api/front-office/check-out', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(checkOutData)
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            showToast('success', 'Guest checked out successfully!', `Room ${data.room.number} is now ${data.room.status.replace('_', ' ')}`);
+            
+            closeCheckOutConfirmModal();
+            clearCheckOutForm();
+            loadTodayDepartures();
+            loadRecentCheckOuts();
+            loadRoomsNeedingAttention();
+        } else {
+            const error = await response.json();
+            showToast('error', error.error || 'Check-out failed');
+        }
+    } catch (error) {
+        console.error('Check-out error:', error);
+        showToast('error', 'Check-out failed');
+    } finally {
+        showLoading(false);
+    }
+}
+
+function clearCheckOutForm() {
+    // Reset form
+    document.getElementById('checkOutForm').reset();
+    
+    // Clear guest info
+    selectedGuest = null;
+    checkOutData = null;
+    document.getElementById('guestInfo').classList.add('hidden');
+    
+    // Reset hidden fields
+    document.getElementById('selectedGuestId').value = '';
+    document.getElementById('selectedRoomId').value = '';
+    
+    // Reset date/time to current
+    setDefaultDateTime();
+    
+    // Reset room condition to default
+    document.getElementById('roomCondition').value = 'good';
+    document.getElementById('maintenanceRequired').value = 'none';
+    
+    showToast('info', 'Form cleared');
+}
+
+async function loadTodayDepartures() {
+    try {
+        const response = await fetch('/api/front-office/today-departures', {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            todayDepartures = data.departures || [];
+            displayTodayDepartures();
+        } else {
+            console.error('Failed to load today departures');
+        }
+    } catch (error) {
+        console.error('Error loading today departures:', error);
+    }
+}
+
+function displayTodayDepartures() {
+    const container = document.getElementById('todayDeparturesList');
+    
+    if (todayDepartures.length === 0) {
+        container.innerHTML = `
+            <div class="text-center text-gray-500 py-4">
+                <i class="fas fa-calendar-check text-2xl mb-2"></i>
+                <p>No departures scheduled for today</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = todayDepartures.map(departure => `
+        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer" 
+             onclick="selectDeparture('${departure.room_number}')">
+            <div>
+                <div class="font-medium text-gray-900">Room ${departure.room_number}</div>
+                <div class="text-sm text-gray-600">${departure.guest_name}</div>
+                <div class="text-xs text-gray-500">Expected: ${formatTime(departure.expected_checkout)}</div>
+            </div>
+            <div class="text-right">
+                <div class="text-sm font-medium ${departure.status === 'overdue' ? 'text-red-600' : 'text-gray-600'}">
+                    ${departure.status === 'overdue' ? 'OVERDUE' : 'PENDING'}
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function loadRecentCheckOuts() {
+    try {
+        const response = await fetch('/api/front-office/recent-checkouts', {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            recentCheckOuts = data.checkouts || [];
+            displayRecentCheckOuts();
+        } else {
+            console.error('Failed to load recent check-outs');
+        }
+    } catch (error) {
+        console.error('Error loading recent check-outs:', error);
+    }
+}
+
+function displayRecentCheckOuts() {
+    const container = document.getElementById('recentCheckOutsList');
+    
+    if (recentCheckOuts.length === 0) {
+        container.innerHTML = `
+            <div class="text-center text-gray-500 py-4">
+                <i class="fas fa-history text-2xl mb-2"></i>
+                <p>No recent check-outs</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = recentCheckOuts.map(checkout => `
+        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+            <div>
+                <div class="font-medium text-gray-900">Room ${checkout.room_number}</div>
+                <div class="text-sm text-gray-600">${checkout.guest_name}</div>
+                <div class="text-xs text-gray-500">${formatTimestamp(checkout.checkout_time)}</div>
+            </div>
+            <div class="text-right">
+                <div class="text-xs px-2 py-1 rounded-full ${getStatusColor(checkout.room_status)}">
+                    ${checkout.room_status.replace('_', ' ').toUpperCase()}
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function loadRoomsNeedingAttention() {
+    try {
+        const response = await fetch('/api/front-office/rooms-needing-attention', {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            displayRoomsNeedingAttention(data.rooms || []);
+        } else {
+            console.error('Failed to load rooms needing attention');
+        }
+    } catch (error) {
+        console.error('Error loading rooms needing attention:', error);
+    }
+}
+
+function displayRoomsNeedingAttention(rooms) {
+    const container = document.getElementById('roomsNeedingAttention');
+    
+    if (rooms.length === 0) {
+        container.innerHTML = `
+            <div class="text-center text-gray-500 py-4">
+                <i class="fas fa-check-circle text-2xl mb-2"></i>
+                <p>All rooms are in good condition</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = rooms.map(room => `
+        <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+            <div>
+                <div class="font-medium text-gray-900">Room ${room.number}</div>
+                <div class="text-sm text-gray-600">${room.issue_type || 'Needs attention'}</div>
+                <div class="text-xs text-gray-500">${room.priority || 'Normal'} priority</div>
+            </div>
+            <div class="text-right">
+                <button onclick="createMaintenanceRequest(${room.id})" 
+                        class="text-xs px-2 py-1 bg-yellow-600 text-white rounded hover:bg-yellow-700">
+                    Create Work Order
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function selectDeparture(roomNumber) {
+    document.getElementById('roomNumber').value = roomNumber;
+    searchGuest();
+}
+
+async function createMaintenanceRequest(roomId) {
+    try {
+        const response = await fetch('/api/maintenance/work-orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                room_id: roomId,
+                category: 'cleaning',
+                priority: 'high',
+                description: 'Room needs attention after checkout',
+                requested_by: 'front_office'
+            })
+        });
+
+        if (response.ok) {
+            showToast('success', 'Maintenance request created');
+            loadRoomsNeedingAttention();
+        } else {
+            showToast('error', 'Failed to create maintenance request');
+        }
+    } catch (error) {
+        console.error('Error creating maintenance request:', error);
+        showToast('error', 'Failed to create maintenance request');
+    }
+}
+
+// Utility functions
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric' 
+    });
+}
+
+function formatTime(timeString) {
+    const time = new Date(timeString);
+    return time.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+    });
+}
+
+function formatTimestamp(timestamp) {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diff = now - date;
+    
+    if (diff < 3600000) { // Less than 1 hour
+        return `${Math.floor(diff / 60000)}m ago`;
+    } else if (diff < 86400000) { // Less than 1 day
+        return `${Math.floor(diff / 3600000)}h ago`;
+    } else {
+        return date.toLocaleDateString();
+    }
+}
+
+function getStatusColor(status) {
+    const colors = {
+        'vacant_clean': 'bg-green-100 text-green-800',
+        'vacant_dirty': 'bg-yellow-100 text-yellow-800',
+        'occupied_clean': 'bg-blue-100 text-blue-800',
+        'occupied_dirty': 'bg-red-100 text-red-800',
+        'maintenance_required': 'bg-orange-100 text-orange-800',
+        'out_of_order': 'bg-red-100 text-red-800',
+        'cleaning_in_progress': 'bg-purple-100 text-purple-800'
+    };
+    return colors[status] || 'bg-gray-100 text-gray-800';
+}
+
+function showToast(type, title, message = '') {
+    if (window.HotelOps && window.HotelOps.showToast) {
+        window.HotelOps.showToast(type, title, message);
+    } else {
+        console.log(`${type.toUpperCase()}: ${title} ${message}`);
+    }
+}
+
+function showLoading(show) {
+    if (window.HotelOps && window.HotelOps.showLoading) {
+        window.HotelOps.showLoading(show);
+    } else {
+        console.log(`Loading: ${show}`);
+    }
+}
+
+// Make functions available globally for onclick handlers
+window.searchGuest = searchGuest;
+window.selectDeparture = selectDeparture;
+window.clearCheckOutForm = clearCheckOutForm;
+window.createMaintenanceRequest = createMaintenanceRequest;
+window.closeCheckOutConfirmModal = closeCheckOutConfirmModal;
+window.confirmCheckOut = confirmCheckOut;
+
+</script>
+{% endblock %}

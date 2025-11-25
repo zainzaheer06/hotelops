@@ -1,0 +1,784 @@
+{% extends "base.html" %}
+
+{% block title %}Guest Requests - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('web.front_office_dashboard') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-tachometer-alt mr-1"></i>Dashboard
+</a>
+<a href="{{ url_for('web.room_status') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-bed mr-1"></i>Room Status
+</a>
+<a href="{{ url_for('web.guest_requests') }}" class="text-blue-600 hover:text-blue-800 px-3 py-2 rounded-md text-sm font-medium relative">
+    <i class="fas fa-concierge-bell mr-1"></i>Guest Requests
+    <span id="requestsBadge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">0</span>
+</a>
+<a href="{{ url_for('web.check_in') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-sign-in-alt mr-1"></i>Check In
+</a>
+<a href="{{ url_for('web.check_out') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-sign-out-alt mr-1"></i>Check Out
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Guest Requests</h1>
+                <p class="mt-2 text-gray-600">Manage and respond to guest requests</p>
+            </div>
+            <div class="flex space-x-3">
+                <button onclick="refreshRequests()" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    <i class="fas fa-sync-alt mr-2"></i>Refresh
+                </button>
+                <button onclick="exportRequests()" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    <i class="fas fa-download mr-2"></i>Export
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-clock text-yellow-400 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Pending</dt>
+                            <dd id="pendingCount" class="text-lg font-medium text-gray-900">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-play text-purple-400 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">In Progress</dt>
+                            <dd id="inProgressCount" class="text-lg font-medium text-gray-900">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-check text-green-400 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Completed Today</dt>
+                            <dd id="completedCount" class="text-lg font-medium text-gray-900">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-list text-blue-400 text-2xl"></i>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dl>
+                            <dt class="text-sm font-medium text-gray-500 truncate">Total</dt>
+                            <dd id="totalCount" class="text-lg font-medium text-gray-900">-</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="bg-white shadow rounded-lg mb-6">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-medium text-gray-900">Filters</h2>
+        </div>
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                    <select id="statusFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="acknowledged">Acknowledged</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                    <select id="priorityFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Priorities</option>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+                    <select id="departmentFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Departments</option>
+                        <option value="housekeeping">Housekeeping</option>
+                        <option value="maintenance">Maintenance</option>
+                        <option value="front_office">Front Office</option>
+                        <option value="food_service">Food Service</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                    <input type="text" id="searchInput" placeholder="Search requests..." 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            <div class="mt-4 flex justify-end space-x-3">
+                <button onclick="clearFilters()" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    Clear Filters
+                </button>
+                <button onclick="applyFilters()" class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700">
+                    Apply Filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Requests List -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg font-medium text-gray-900">
+                    <i class="fas fa-list mr-2"></i>Active Requests
+                </h2>
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm text-gray-500">Auto-refresh:</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="autoRefresh" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div class="overflow-hidden">
+            <div id="requestsList" class="divide-y divide-gray-200">
+                <!-- Requests will be loaded here -->
+                <div class="flex items-center justify-center py-12">
+                    <div class="text-center">
+                        <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-4"></i>
+                        <p class="text-gray-500">Loading requests...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <div id="pagination" class="hidden bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6 mt-6">
+        <div class="flex-1 flex justify-between sm:hidden">
+            <button onclick="previousPage()" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Previous
+            </button>
+            <button onclick="nextPage()" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Next
+            </button>
+        </div>
+        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-gray-700">
+                    Showing <span id="pageStart">1</span> to <span id="pageEnd">10</span> of <span id="totalItems">0</span> results
+                </p>
+            </div>
+            <div>
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" id="pageNumbers">
+                    <!-- Page numbers will be generated here -->
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Assignment Modal -->
+<div id="quickAssignModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative top-20 mx-auto p-5 border w-11/12 max-w-md shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Quick Assignment</h3>
+            <form id="quickAssignForm">
+                <input type="hidden" id="quickAssignRequestId">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Assign To</label>
+                        <select id="quickAssignStaff" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            <option value="">Select Staff Member</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                        <select id="quickAssignPriority" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                            <option value="high">High</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button type="button" onclick="closeQuickAssignModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        Assign
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let guestRequests = [];
+    let filteredRequests = [];
+    let staffMembers = [];
+    let currentPage = 1;
+    let itemsPerPage = 10;
+    let autoRefreshInterval = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initializePage();
+        setupEventListeners();
+        loadStaffMembers();
+        loadGuestRequests();
+        setupAutoRefresh();
+    });
+
+    function initializePage() {
+        updateRequestsBadge();
+    }
+
+    function setupEventListeners() {
+        // Filter event listeners
+        document.getElementById('statusFilter').addEventListener('change', applyFilters);
+        document.getElementById('priorityFilter').addEventListener('change', applyFilters);
+        document.getElementById('departmentFilter').addEventListener('change', applyFilters);
+        document.getElementById('searchInput').addEventListener('input', debounce(applyFilters, 300));
+        
+        // Auto-refresh toggle
+        document.getElementById('autoRefresh').addEventListener('change', function() {
+            if (this.checked) {
+                setupAutoRefresh();
+            } else {
+                clearInterval(autoRefreshInterval);
+            }
+        });
+
+        // Quick assign form
+        document.getElementById('quickAssignForm').addEventListener('submit', handleQuickAssignment);
+        
+        // Real-time updates
+        if (window.HotelOps && window.HotelOps.socket) {
+            const socket = window.HotelOps.socket();
+            if (socket) {
+                socket.on('request_status_updated', function(data) {
+                    loadGuestRequests();
+                    showToast('info', 'Request updated', `Request #${data.request_id} status changed`);
+                });
+
+                socket.on('new_guest_request', function(data) {
+                    loadGuestRequests();
+                    showToast('info', 'New request', `New request from Room ${data.room_number}`);
+                });
+            }
+        }
+    }
+
+    function setupAutoRefresh() {
+        clearInterval(autoRefreshInterval);
+        autoRefreshInterval = setInterval(() => {
+            loadGuestRequests(true); // Silent refresh
+        }, 30000); // 30 seconds
+    }
+
+    async function loadStaffMembers() {
+        try {
+            const response = await fetch('/api/v1/front-office/staff-members', {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                staffMembers = data.staff || [];
+                populateStaffSelects();
+            }
+        } catch (error) {
+            console.error('Failed to load staff members:', error);
+        }
+    }
+
+    function populateStaffSelects() {
+        const select = document.getElementById('quickAssignStaff');
+        select.innerHTML = '<option value="">Select Staff Member</option>';
+        
+        staffMembers.forEach(staff => {
+            const option = document.createElement('option');
+            option.value = staff.user_id;
+            option.textContent = `${staff.user.first_name} ${staff.user.last_name} - ${staff.department}`;
+            select.appendChild(option);
+        });
+    }
+
+    async function loadGuestRequests(silent = false) {
+        if (!silent) {
+            showLoading(true);
+        }
+        
+        try {
+            const response = await fetch('/api/v1/front-office/guest-requests', {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                guestRequests = data.requests || [];
+                updateStats(data);
+                applyFilters();
+            } else {
+                console.error('Failed to load guest requests');
+                if (!silent) {
+                    showToast('error', 'Failed to load requests');
+                }
+            }
+        } catch (error) {
+            console.error('Error loading guest requests:', error);
+            if (!silent) {
+                showToast('error', 'Network error loading requests');
+            }
+        } finally {
+            if (!silent) {
+                showLoading(false);
+            }
+        }
+    }
+
+    function updateStats(data) {
+        // Update stats from API response or calculate from requests
+        const stats = data.stats || calculateStats();
+        
+        document.getElementById('pendingCount').textContent = stats.pending || 0;
+        document.getElementById('inProgressCount').textContent = stats.in_progress || 0;
+        document.getElementById('completedCount').textContent = stats.completed_today || 0;
+        document.getElementById('totalCount').textContent = guestRequests.length;
+        
+        // Update badge
+        const badge = document.getElementById('requestsBadge');
+        const pendingCount = stats.pending || 0;
+        if (pendingCount > 0) {
+            badge.textContent = pendingCount;
+            badge.classList.remove('hidden');
+        } else {
+            badge.classList.add('hidden');
+        }
+    }
+
+    function calculateStats() {
+        const today = new Date().toDateString();
+        return {
+            pending: guestRequests.filter(r => r.status === 'pending').length,
+            in_progress: guestRequests.filter(r => r.status === 'in_progress').length,
+            completed_today: guestRequests.filter(r => 
+                r.status === 'completed' && 
+                new Date(r.completed_at).toDateString() === today
+            ).length
+        };
+    }
+
+    function applyFilters() {
+        const statusFilter = document.getElementById('statusFilter').value;
+        const priorityFilter = document.getElementById('priorityFilter').value;
+        const departmentFilter = document.getElementById('departmentFilter').value;
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+        filteredRequests = guestRequests.filter(request => {
+            const matchesStatus = !statusFilter || request.status === statusFilter;
+            const matchesPriority = !priorityFilter || request.priority === priorityFilter;
+            const matchesDepartment = !departmentFilter || request.department === departmentFilter;
+            const matchesSearch = !searchTerm || 
+                request.title.toLowerCase().includes(searchTerm) ||
+                request.description.toLowerCase().includes(searchTerm) ||
+                request.guest?.user?.first_name?.toLowerCase().includes(searchTerm) ||
+                request.guest?.user?.last_name?.toLowerCase().includes(searchTerm) ||
+                request.room?.number?.toString().includes(searchTerm);
+
+            return matchesStatus && matchesPriority && matchesDepartment && matchesSearch;
+        });
+
+        currentPage = 1;
+        displayRequests();
+        updatePagination();
+    }
+
+    function displayRequests() {
+        const container = document.getElementById('requestsList');
+        
+        if (filteredRequests.length === 0) {
+            container.innerHTML = `
+                <div class="flex items-center justify-center py-12">
+                    <div class="text-center">
+                        <i class="fas fa-inbox text-3xl text-gray-400 mb-4"></i>
+                        <p class="text-gray-500">No requests found</p>
+                        <p class="text-sm text-gray-400">Try adjusting your filters</p>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        const pageRequests = filteredRequests.slice(startIndex, endIndex);
+
+        container.innerHTML = pageRequests.map(request => createRequestCard(request)).join('');
+    }
+
+    function createRequestCard(request) {
+        const statusColors = {
+            'pending': 'bg-yellow-100 text-yellow-800',
+            'acknowledged': 'bg-blue-100 text-blue-800',
+            'in_progress': 'bg-purple-100 text-purple-800',
+            'completed': 'bg-green-100 text-green-800',
+            'cancelled': 'bg-red-100 text-red-800'
+        };
+
+        const priorityColors = {
+            'low': 'bg-gray-100 text-gray-800',
+            'medium': 'bg-blue-100 text-blue-800',
+            'high': 'bg-orange-100 text-orange-800',
+            'urgent': 'bg-red-100 text-red-800'
+        };
+
+        const timeAgo = formatTimeAgo(request.created_at);
+        const guestName = request.guest?.user ? 
+            `${request.guest.user.first_name} ${request.guest.user.last_name}` : 
+            'Unknown Guest';
+
+        return `
+            <div class="p-6 hover:bg-gray-50 cursor-pointer" onclick="viewRequest(${request.id})">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center space-x-3">
+                            <h3 class="text-lg font-medium text-gray-900 truncate">
+                                ${request.title || 'Untitled Request'}
+                            </h3>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColors[request.status] || statusColors.pending}">
+                                ${(request.status || 'pending').replace('_', ' ').toUpperCase()}
+                            </span>
+                            ${request.priority ? `
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${priorityColors[request.priority] || priorityColors.medium}">
+                                    ${request.priority.toUpperCase()}
+                                </span>
+                            ` : ''}
+                        </div>
+                        <div class="mt-2 flex items-center space-x-4 text-sm text-gray-500">
+                            <div class="flex items-center">
+                                <i class="fas fa-user mr-1"></i>
+                                <span>${guestName}</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-bed mr-1"></i>
+                                <span>Room ${request.room?.number || 'N/A'}</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-clock mr-1"></i>
+                                <span>${timeAgo}</span>
+                            </div>
+                            ${request.assignee ? `
+                                <div class="flex items-center">
+                                    <i class="fas fa-user-check mr-1"></i>
+                                    <span>${request.assignee.first_name} ${request.assignee.last_name}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <p class="mt-2 text-sm text-gray-600 line-clamp-2">
+                            ${request.description || 'No description provided'}
+                        </p>
+                    </div>
+                    <div class="flex items-center space-x-2 ml-4">
+                        ${request.status === 'pending' ? `
+                            <button onclick="event.stopPropagation(); showQuickAssignModal(${request.id})" 
+                                    class="inline-flex items-center px-3 py-1.5 border border-blue-300 text-xs font-medium rounded text-blue-700 bg-blue-50 hover:bg-blue-100">
+                                <i class="fas fa-user-plus mr-1"></i>Assign
+                            </button>
+                        ` : ''}
+                        <button onclick="event.stopPropagation(); viewRequest(${request.id})" 
+                                class="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50">
+                            <i class="fas fa-eye mr-1"></i>View
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function formatTimeAgo(dateString) {
+        const date = new Date(dateString);
+        const now = new Date();
+        const diffMs = now - date;
+        const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+        const diffDays = Math.floor(diffHours / 24);
+
+        if (diffHours < 1) {
+            const diffMins = Math.floor(diffMs / (1000 * 60));
+            return `${diffMins}m ago`;
+        } else if (diffHours < 24) {
+            return `${diffHours}h ago`;
+        } else if (diffDays < 7) {
+            return `${diffDays}d ago`;
+        } else {
+            return date.toLocaleDateString();
+        }
+    }
+
+    function updatePagination() {
+        const totalItems = filteredRequests.length;
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        const pagination = document.getElementById('pagination');
+
+        if (totalPages <= 1) {
+            pagination.classList.add('hidden');
+            return;
+        }
+
+        pagination.classList.remove('hidden');
+        
+        const start = (currentPage - 1) * itemsPerPage + 1;
+        const end = Math.min(currentPage * itemsPerPage, totalItems);
+        
+        document.getElementById('pageStart').textContent = start;
+        document.getElementById('pageEnd').textContent = end;
+        document.getElementById('totalItems').textContent = totalItems;
+
+        // Generate page numbers
+        const pageNumbers = document.getElementById('pageNumbers');
+        pageNumbers.innerHTML = '';
+
+        for (let i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                const button = document.createElement('button');
+                button.onclick = () => goToPage(i);
+                button.className = `relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                    i === currentPage 
+                        ? 'z-10 bg-blue-50 border-blue-500 text-blue-600' 
+                        : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                }`;
+                button.textContent = i;
+                pageNumbers.appendChild(button);
+            } else if (i === currentPage - 3 || i === currentPage + 3) {
+                const span = document.createElement('span');
+                span.className = 'relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700';
+                span.textContent = '...';
+                pageNumbers.appendChild(span);
+            }
+        }
+    }
+
+    function goToPage(page) {
+        currentPage = page;
+        displayRequests();
+        updatePagination();
+    }
+
+    function previousPage() {
+        if (currentPage > 1) {
+            goToPage(currentPage - 1);
+        }
+    }
+
+    function nextPage() {
+        const totalPages = Math.ceil(filteredRequests.length / itemsPerPage);
+        if (currentPage < totalPages) {
+            goToPage(currentPage + 1);
+        }
+    }
+
+    function clearFilters() {
+        document.getElementById('statusFilter').value = '';
+        document.getElementById('priorityFilter').value = '';
+        document.getElementById('departmentFilter').value = '';
+        document.getElementById('searchInput').value = '';
+        applyFilters();
+    }
+
+    function refreshRequests() {
+        loadGuestRequests();
+        showToast('info', 'Refreshing requests...');
+    }
+
+    function exportRequests() {
+        const csvContent = generateCSV(filteredRequests);
+        downloadCSV(csvContent, 'guest_requests.csv');
+        showToast('success', 'Requests exported');
+    }
+
+    function generateCSV(requests) {
+        const headers = ['ID', 'Title', 'Status', 'Priority', 'Guest', 'Room', 'Created', 'Assigned To'];
+        const rows = requests.map(request => [
+            request.id,
+            request.title || 'Untitled',
+            request.status || 'pending',
+            request.priority || 'medium',
+            request.guest?.user ? `${request.guest.user.first_name} ${request.guest.user.last_name}` : 'Unknown',
+            request.room?.number || 'N/A',
+            new Date(request.created_at).toLocaleDateString(),
+            request.assignee ? `${request.assignee.first_name} ${request.assignee.last_name}` : 'Unassigned'
+        ]);
+
+        return [headers, ...rows].map(row => 
+            row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+        ).join('\n');
+    }
+
+    function downloadCSV(content, filename) {
+        const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', filename);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function viewRequest(requestId) {
+        window.location.href = `/web/front-office/guest-requests/${requestId}`;
+    }
+
+    function showQuickAssignModal(requestId) {
+        document.getElementById('quickAssignRequestId').value = requestId;
+        document.getElementById('quickAssignModal').classList.remove('hidden');
+    }
+
+    function closeQuickAssignModal() {
+        document.getElementById('quickAssignModal').classList.add('hidden');
+        document.getElementById('quickAssignForm').reset();
+    }
+
+    async function handleQuickAssignment(event) {
+        event.preventDefault();
+
+        const requestId = document.getElementById('quickAssignRequestId').value;
+        const staffId = document.getElementById('quickAssignStaff').value;
+        const priority = document.getElementById('quickAssignPriority').value;
+
+        if (!staffId) {
+            showToast('error', 'Please select a staff member');
+            return;
+        }
+
+        showLoading(true);
+        try {
+            const response = await fetch(`/api/v1/front-office/guest-requests/${requestId}/assign`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    assigned_to: parseInt(staffId),
+                    priority: priority,
+                    notes: 'Quick assignment from requests list'
+                })
+            });
+
+            if (response.ok) {
+                showToast('success', 'Request assigned successfully');
+                closeQuickAssignModal();
+                loadGuestRequests();
+            } else {
+                const error = await response.json();
+                showToast('error', 'Assignment failed', error.error || 'Unknown error');
+            }
+        } catch (error) {
+            console.error('Quick assignment error:', error);
+            showToast('error', 'Assignment failed', 'Network error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function updateRequestsBadge() {
+        fetch('/api/v1/front-office/guest-requests/count')
+            .then(response => response.json())
+            .then(data => {
+                const badge = document.getElementById('requestsBadge');
+                if (data.pending_count > 0) {
+                    badge.textContent = data.pending_count;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            })
+            .catch(error => console.error('Failed to update requests badge:', error));
+    }
+
+    // Utility functions
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+
+    function showToast(type, title, message = '') {
+        if (window.HotelOps && window.HotelOps.showToast) {
+            window.HotelOps.showToast(type, title, message);
+        } else {
+            console.log(`${type.toUpperCase()}: ${title} ${message}`);
+        }
+    }
+
+    function showLoading(show) {
+        if (window.HotelOps && window.HotelOps.showLoading) {
+            window.HotelOps.showLoading(show);
+        } else {
+            console.log(`Loading: ${show}`);
+        }
+    }
+
+    // Global functions for onclick handlers
+    window.refreshRequests = refreshRequests;
+    window.exportRequests = exportRequests;
+    window.clearFilters = clearFilters;
+    window.applyFilters = applyFilters;
+    window.viewRequest = viewRequest;
+    window.showQuickAssignModal = showQuickAssignModal;
+    window.closeQuickAssignModal = closeQuickAssignModal;
+    window.previousPage = previousPage;
+    window.nextPage = nextPage;
+    window.goToPage = goToPage;
+</script>
+{% endblock %}

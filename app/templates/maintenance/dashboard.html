@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block title %}Maintenance Dashboard - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="/web/maintenance/dashboard" class="border-blue-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-tools mr-2"></i>Dashboard
+</a>
+
+<a href="/web/maintenance/work-orders" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-clipboard-list mr-2"></i>Work Orders
+</a>
+<a href="/web/maintenance/guest-requests" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-concierge-bell mr-2"></i>Guest Requests
+</a>
+<a href="/web/maintenance/inventory" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-boxes mr-2"></i>Inventory
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+  <!-- Page Header -->
+  <div class="mb-8">
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Maintenance Dashboard</h1>
+        <p class="mt-1 text-sm text-gray-600">Track and manage maintenance operations</p>
+      </div>
+      <div class="flex space-x-3">
+        <button id="refresh-dashboard" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+          <i class="fas fa-sync-alt mr-2"></i>Refresh
+        </button>
+        <button id="new-work-order" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+          <i class="fas fa-plus mr-2"></i>New Work Order
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Overview -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <!-- Open Work Orders -->
+    <div class="bg-white overflow-hidden shadow rounded-lg">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <i class="fas fa-exclamation-circle text-red-500 text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-sm font-medium text-gray-500 truncate">Open Work Orders</dt>
+              <dd class="text-lg font-medium text-gray-900" id="open-work-orders">-</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In Progress -->
+    <div class="bg-white overflow-hidden shadow rounded-lg">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <i class="fas fa-spinner text-blue-500 text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-sm font-medium text-gray-500 truncate">In Progress</dt>
+              <dd class="text-lg font-medium text-gray-900" id="in-progress">-</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Completed -->
+    <div class="bg-white overflow-hidden shadow rounded-lg">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <i class="fas fa-check-circle text-green-500 text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-sm font-medium text-gray-500 truncate">Completed</dt>
+              <dd class="text-lg font-medium text-gray-900" id="completed">-</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inventory Items -->
+    <div class="bg-white overflow-hidden shadow rounded-lg">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <i class="fas fa-boxes text-purple-500 text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-sm font-medium text-gray-500 truncate">Inventory Items</dt>
+              <dd class="text-lg font-medium text-gray-900" id="inventory-items">-</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Work Orders Table -->
+  <div class="bg-white shadow rounded-lg overflow-hidden mb-8">
+    <div class="px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-medium text-gray-900">Recent Work Orders</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Room</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+          </tr>
+        </thead>
+        <tbody id="work-orders-table" class="bg-white divide-y divide-gray-200">
+          <!-- Work orders will be loaded here -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Inventory Table -->
+  <div class="bg-white shadow rounded-lg overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-medium text-gray-900">Inventory Overview</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+          </tr>
+        </thead>
+        <tbody id="inventory-table" class="bg-white divide-y divide-gray-200">
+          <!-- Inventory items will be loaded here -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let dashboardData = {};
+
+  async function loadMaintenanceDashboard() {
+    HotelOps.showLoading(true);
+    try {
+      const response = await HotelOps.apiRequest('/maintenance/dashboard');
+      if (response && response.ok) {
+        dashboardData = await response.json();
+        console.log('Dashboard data loaded:', dashboardData);
+        updateStats();
+        updateWorkOrdersTable();
+        updateInventoryTable();
+        HotelOps.showToast('success', 'Dashboard updated');
+      } else {
+        HotelOps.showToast('error', 'Failed to load dashboard data');
+      }
+    } catch (error) {
+      console.error('Error loading dashboard data:', error);
+      HotelOps.showToast('error', 'Error loading dashboard data');
+    } finally {
+      HotelOps.showLoading(false);
+    }
+  }
+
+  function updateStats() {
+    document.getElementById('open-work-orders').textContent = dashboardData.work_orders?.open || 0;
+    document.getElementById('in-progress').textContent = dashboardData.work_orders?.in_progress || 0;
+    document.getElementById('completed').textContent = dashboardData.work_orders?.completed || 0;
+    document.getElementById('inventory-items').textContent = dashboardData.inventory?.length || 0;
+  }
+
+  function updateWorkOrdersTable() {
+    const tbody = document.getElementById('work-orders-table');
+    const orders = dashboardData.recent_work_orders || [];
+    tbody.innerHTML = '';
+    
+    if (orders.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">No work orders found</td></tr>`;
+      return;
+    }
+    
+    orders.forEach(order => {
+      const statusClass = getStatusClass(order.status);
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#${order.id}</td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${order.room_number}</td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${order.type}</td>
+        <td class="px-6 py-4 whitespace-nowrap">
+          <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${order.status}</span>
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${order.assigned_to || '-'}</td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatDate(order.created_at)}</td>
+      `;
+      tbody.appendChild(row);
+    });
+  }
+
+  function updateInventoryTable() {
+    const tbody = document.getElementById('inventory-table');
+    const items = dashboardData.inventory || [];
+    tbody.innerHTML = '';
+    
+    if (items.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-4 text-center text-gray-500">No inventory items found</td></tr>`;
+      return;
+    }
+    
+    items.forEach(item => {
+      const statusClass = getInventoryStatusClass(item.status);
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${item.name}</td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${item.category}</td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${item.quantity}</td>
+        <td class="px-6 py-4 whitespace-nowrap">
+          <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${item.status}</span>
+        </td>
+      `;
+      tbody.appendChild(row);
+    });
+  }
+
+  function getStatusClass(status) {
+    switch (status?.toLowerCase()) {
+      case 'completed':
+        return 'bg-green-100 text-green-800';
+      case 'in progress':
+        return 'bg-blue-100 text-blue-800';
+      case 'open':
+      default:
+        return 'bg-red-100 text-red-800';
+    }
+  }
+
+  function getInventoryStatusClass(status) {
+    switch (status?.toLowerCase()) {
+      case 'available':
+        return 'bg-green-100 text-green-800';
+      case 'low':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'out of stock':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  }
+
+  function formatDate(dateString) {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    loadMaintenanceDashboard();
+    
+    // Event listeners
+    document.getElementById('refresh-dashboard').addEventListener('click', loadMaintenanceDashboard);
+    document.getElementById('new-work-order').addEventListener('click', function() {
+      // Navigate to work order creation page
+      window.location.href = '/web/maintenance/work-orders/new';
+    });
+    
+    // Auto-refresh every 30 seconds
+    setInterval(loadMaintenanceDashboard, 30000);
+  });
+</script>
+{% endblock %}

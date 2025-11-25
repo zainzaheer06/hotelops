@@ -1,0 +1,308 @@
+{% extends 'base.html' %}
+
+{% block title %}Work Orders - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="/web/maintenance/dashboard" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-tools mr-2"></i>Dashboard
+</a>
+<a href="/web/maintenance/work-orders" class="border-blue-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-clipboard-list mr-2"></i>Work Orders
+</a>
+<a href="/web/maintenance/inventory" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+  <i class="fas fa-boxes mr-2"></i>Inventory
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+  <!-- Page Header -->
+  <div class="mb-8 flex justify-between items-center">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Work Orders</h1>
+      <p class="mt-1 text-sm text-gray-600">Manage maintenance requests and assignments</p>
+    </div>
+    <div class="flex space-x-3">
+      <button id="refresh-orders" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+        <i class="fas fa-sync-alt mr-2"></i>Refresh
+      </button>
+      <a href="/web/maintenance/work-orders/new" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+        <i class="fas fa-plus mr-2"></i>Create Work Order
+      </a>
+    </div>
+  </div>
+
+  <!-- Filters and Search -->
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
+      <!-- Status Filters -->
+      <div class="flex flex-wrap gap-2">
+        <button onclick="filterByStatus('all')" class="filter-btn active bg-blue-100 text-blue-800 px-3 py-1 rounded text-sm font-medium">
+          All Orders
+        </button>
+        <button onclick="filterByStatus('open')" class="filter-btn bg-red-100 text-red-800 px-3 py-1 rounded text-sm font-medium">
+          Open
+        </button>
+        <button onclick="filterByStatus('assigned')" class="filter-btn bg-yellow-100 text-yellow-800 px-3 py-1 rounded text-sm font-medium">
+          Assigned
+        </button>
+        <button onclick="filterByStatus('in_progress')" class="filter-btn bg-orange-100 text-orange-800 px-3 py-1 rounded text-sm font-medium">
+          In Progress
+        </button>
+        <button onclick="filterByStatus('completed')" class="filter-btn bg-green-100 text-green-800 px-3 py-1 rounded text-sm font-medium">
+          Completed
+        </button>
+      </div>
+      
+      <!-- Search -->
+      <div class="flex space-x-2">
+        <input type="text" id="search-input" class="border border-gray-300 rounded-md px-3 py-2 text-sm" placeholder="Search work orders...">
+        <select id="priority-filter" class="border border-gray-300 rounded-md px-3 py-2 text-sm">
+          <option value="">All Priorities</option>
+          <option value="emergency">Emergency</option>
+          <option value="urgent">Urgent</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Work Orders Table -->
+  <div class="bg-white shadow rounded-lg overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-medium text-gray-900">Work Orders List</h3>
+    </div>
+    
+    <!-- Loading indicator -->
+    <div id="loading-indicator" class="flex justify-center py-8 hidden">
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+    </div>
+    
+    <!-- Table -->
+    <div id="orders-table" class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ticket #</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Room</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody" class="bg-white divide-y divide-gray-200">
+          <!-- Work orders will be loaded here -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty state -->
+    <div id="empty-state" class="text-center py-12 hidden">
+      <i class="fas fa-clipboard-list text-gray-300 text-6xl mb-4"></i>
+      <h3 class="text-lg font-medium text-gray-900 mb-2">No work orders found</h3>
+      <p class="text-gray-500 mb-4">Get started by creating your first work order.</p>
+      <a href="/web/maintenance/work-orders/new" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+        <i class="fas fa-plus mr-2"></i>Create Work Order
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let allWorkOrders = [];
+let currentFilter = 'all';
+
+// Load work orders on page load
+document.addEventListener('DOMContentLoaded', function() {
+  loadWorkOrders();
+  
+  // Set up search functionality
+  document.getElementById('search-input').addEventListener('input', filterWorkOrders);
+  document.getElementById('priority-filter').addEventListener('change', filterWorkOrders);
+  document.getElementById('refresh-orders').addEventListener('click', loadWorkOrders);
+});
+
+async function loadWorkOrders() {
+  const loadingIndicator = document.getElementById('loading-indicator');
+  const ordersTable = document.getElementById('orders-table');
+  
+  loadingIndicator.classList.remove('hidden');
+  
+  try {
+    const response = await fetch('/api/v1/maintenance/work-orders');
+    if (response.ok) {
+      const data = await response.json();
+      allWorkOrders = data.work_orders || [];
+      renderWorkOrders(allWorkOrders);
+    } else {
+      console.error('Failed to load work orders');
+      showEmptyState();
+    }
+  } catch (error) {
+    console.error('Error loading work orders:', error);
+    showEmptyState();
+  } finally {
+    loadingIndicator.classList.add('hidden');
+  }
+}
+
+function renderWorkOrders(workOrders) {
+  const tbody = document.getElementById('orders-tbody');
+  const emptyState = document.getElementById('empty-state');
+  
+  if (workOrders.length === 0) {
+    showEmptyState();
+    return;
+  }
+  
+  emptyState.classList.add('hidden');
+  tbody.innerHTML = '';
+  
+  workOrders.forEach(order => {
+    const row = document.createElement('tr');
+    row.className = 'hover:bg-gray-50';
+    
+    row.innerHTML = `
+      <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">
+        <a href="/web/maintenance/work-orders/${order.id}" class="hover:underline">#${order.ticket_number || order.id}</a>
+      </td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${order.title}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${order.room_number || 'N/A'}</td>
+      <td class="px-6 py-4 whitespace-nowrap">
+        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getPriorityClass(order.priority)}">
+          ${order.priority}
+        </span>
+      </td>
+      <td class="px-6 py-4 whitespace-nowrap">
+        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusClass(order.status)}">
+          ${order.status.replace('_', ' ')}
+        </span>
+      </td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${order.assigned_to || 'Unassigned'}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatDate(order.created_at)}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+        <a href="/web/maintenance/work-orders/${order.id}" class="text-blue-600 hover:text-blue-900 mr-3">View</a>
+        ${order.status === 'assigned' ? '<button onclick="acceptOrder(' + order.id + ')" class="text-green-600 hover:text-green-900">Accept</button>' : ''}
+      </td>
+    `;
+    
+    tbody.appendChild(row);
+  });
+}
+
+function showEmptyState() {
+  document.getElementById('orders-tbody').innerHTML = '';
+  document.getElementById('empty-state').classList.remove('hidden');
+}
+
+function filterByStatus(status) {
+  currentFilter = status;
+  
+  // Update active filter button
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.classList.remove('active', 'bg-blue-100', 'text-blue-800');
+    btn.classList.add('bg-gray-100', 'text-gray-600');
+  });
+  
+  event.target.classList.add('active', 'bg-blue-100', 'text-blue-800');
+  event.target.classList.remove('bg-gray-100', 'text-gray-600');
+  
+  filterWorkOrders();
+}
+
+function filterWorkOrders() {
+  const searchTerm = document.getElementById('search-input').value.toLowerCase();
+  const priorityFilter = document.getElementById('priority-filter').value;
+  
+  let filteredOrders = allWorkOrders;
+  
+  // Filter by status
+  if (currentFilter !== 'all') {
+    filteredOrders = filteredOrders.filter(order => order.status === currentFilter);
+  }
+  
+  // Filter by search term
+  if (searchTerm) {
+    filteredOrders = filteredOrders.filter(order => 
+      order.title.toLowerCase().includes(searchTerm) ||
+      order.description.toLowerCase().includes(searchTerm) ||
+      (order.room_number && order.room_number.toLowerCase().includes(searchTerm)) ||
+      (order.ticket_number && order.ticket_number.toLowerCase().includes(searchTerm))
+    );
+  }
+  
+  // Filter by priority
+  if (priorityFilter) {
+    filteredOrders = filteredOrders.filter(order => order.priority === priorityFilter);
+  }
+  
+  renderWorkOrders(filteredOrders);
+}
+
+function getPriorityClass(priority) {
+  switch (priority?.toLowerCase()) {
+    case 'emergency':
+      return 'bg-red-100 text-red-800';
+    case 'urgent':
+      return 'bg-orange-100 text-orange-800';
+    case 'high':
+      return 'bg-yellow-100 text-yellow-800';
+    case 'medium':
+      return 'bg-blue-100 text-blue-800';
+    case 'low':
+      return 'bg-green-100 text-green-800';
+    default:
+      return 'bg-gray-100 text-gray-800';
+  }
+}
+
+function getStatusClass(status) {
+  switch (status?.toLowerCase()) {
+    case 'completed':
+      return 'bg-green-100 text-green-800';
+    case 'in_progress':
+      return 'bg-blue-100 text-blue-800';
+    case 'assigned':
+      return 'bg-yellow-100 text-yellow-800';
+    case 'open':
+      return 'bg-red-100 text-red-800';
+    default:
+      return 'bg-gray-100 text-gray-800';
+  }
+}
+
+function formatDate(dateString) {
+  if (!dateString) return 'N/A';
+  const date = new Date(dateString);
+  return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+}
+
+async function acceptOrder(orderId) {
+  if (!confirm('Accept this work order?')) return;
+  
+  try {
+    const response = await fetch(`/api/v1/maintenance/work-orders/${orderId}/accept`, {
+      method: 'POST'
+    });
+    
+    if (response.ok) {
+      loadWorkOrders(); // Refresh the list
+      alert('Work order accepted successfully!');
+    } else {
+      const error = await response.json();
+      alert('Error: ' + (error.error || 'Failed to accept work order'));
+    }
+  } catch (error) {
+    console.error('Error accepting work order:', error);
+    alert('Network error occurred');
+  }
+}
+</script>
+{% endblock %}
