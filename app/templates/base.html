@@ -228,6 +228,10 @@
 
             socket.on('connect', function() {
                 console.log('Connected to server');
+                // Join property room for real-time updates
+                const propertyId = {{ current_user.property_id if current_user and current_user.property_id else 1 }};
+                socket.emit('join', { property_id: propertyId });
+                console.log('Joined property room:', propertyId);
             });
 
             socket.on('disconnect', function() {

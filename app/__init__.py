@@ -66,6 +66,27 @@ def register_socketio_handlers(app):
         reason = args[0] if args else 'Unknown'
         print(f"❌ Client disconnected: {request.sid} (Reason: {reason})")
 
+    @socketio.on('join')
+    def handle_join(data):
+        """Handle joining rooms - property and user rooms"""
+        from flask import request
+        
+        # Join property room
+        property_id = data.get('property_id')
+        if property_id:
+            property_room = f'property_{property_id}'
+            join_room(property_room)
+            print(f"👥 Client {request.sid} joined property room: {property_room}")
+        
+        # Join user room
+        user_id = data.get('userId') or data.get('user_id')
+        if user_id:
+            user_room = f'user_{user_id}'
+            join_room(user_room)
+            print(f"👤 Client {request.sid} joined user room: {user_room}")
+        
+        emit('status', {'msg': 'Joined rooms successfully'})
+
     @socketio.on('join_room')
     def handle_join_room(data):
         """Handle joining a room for role-based notifications"""

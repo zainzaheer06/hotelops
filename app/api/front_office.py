@@ -1163,7 +1163,7 @@ def assign_guest_request(request_id):
             return jsonify({'error': 'Staff member not found'}), 404
         
         # Update the request
-        guest_request.assignee_id = assigned_staff.id
+        guest_request.assigned_to = assigned_staff.id
         guest_request.status = RequestStatus.ACKNOWLEDGED
         guest_request.acknowledged_at = datetime.now()
         
@@ -1177,13 +1177,32 @@ def assign_guest_request(request_id):
         
         db.session.commit()
         
-        # Emit socket event
+        # Emit socket event with full details
         try:
-            socketio.emit('request_assigned', {
+            # Prepare complete task data
+            task_data = {
                 'request_id': request_id,
+                'title': guest_request.title,
+                'description': guest_request.description,
+                'room_number': guest_request.room.number if guest_request.room else 'N/A',
+                'room_id': guest_request.room.id if guest_request.room else None,
+                'type': guest_request.type.value if hasattr(guest_request.type, 'value') else str(guest_request.type),
+                'priority': guest_request.priority if hasattr(guest_request, 'priority') else 'normal',
                 'assigned_to': f"{assigned_staff.first_name} {assigned_staff.last_name}",
-                'assigned_by': f"{user.first_name} {user.last_name}"
-            }, room=f'property_{user.property_id}')
+                'assigned_to_id': assigned_staff.id,
+                'assigned_by': f"{user.first_name} {user.last_name}",
+                'guest': {
+                    'name': f"{guest_request.guest.user.first_name} {guest_request.guest.user.last_name}" if guest_request.guest and guest_request.guest.user else 'Unknown'
+                } if guest_request.guest else None
+            }
+            
+            # Emit to property room (for dashboard)
+            socketio.emit('request_assigned', task_data, room=f'property_{user.property_id}')
+            
+            # Also emit to the specific staff member's room
+            socketio.emit('new_task', task_data, room=f'user_{assigned_staff.id}')
+            
+            print(f"✅ Emitted task assignment to user_{assigned_staff.id} and property_{user.property_id}")
         except Exception as e:
             current_app.logger.warning(f"Could not emit socket event: {str(e)}")
         
