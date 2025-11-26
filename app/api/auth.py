@@ -32,14 +32,24 @@ def login():
         user.last_login = datetime.utcnow()
         db.session.commit()
         
-        # Create tokens
-        access_token = create_access_token(identity=user.id)
-        refresh_token = create_refresh_token(identity=user.id)
+        # Create tokens (convert user.id to string for JWT compatibility)
+        access_token = create_access_token(identity=str(user.id))
+        refresh_token = create_refresh_token(identity=str(user.id))
+        
+        # Get user data with profile
+        user_data = user.to_dict()
+        
+        # Add guest profile if user is a guest
+        if user.role == UserRole.GUEST:
+            from app.models.user import Guest
+            guest = Guest.query.filter_by(user_id=user.id).first()
+            if guest:
+                user_data['guest_profile'] = guest.to_dict()
         
         return jsonify({
             'access_token': access_token,
             'refresh_token': refresh_token,
-            'user': user.to_dict()
+            'user': user_data
         }), 200
         
     except Exception as e:
@@ -96,7 +106,7 @@ def register():
 @jwt_required(refresh=True)
 def refresh():
     try:
-        user_id = get_jwt_identity()
+        user_id = int(get_jwt_identity())
         user = User.query.get(user_id)
         
         if not user or not user.is_active:
@@ -114,7 +124,7 @@ def refresh():
 @jwt_required()
 def get_profile():
     try:
-        user_id = get_jwt_identity()
+        user_id = int(get_jwt_identity())
         user = User.query.get(user_id)
         
         if not user:

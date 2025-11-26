@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}Guest History - {{ guest.user.first_name }} {{ guest.user.last_name }} - HotelOps AI{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('web.front_office_dashboard') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-tachometer-alt mr-1"></i>Dashboard
+</a>
+<a href="{{ url_for('web.room_status') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-bed mr-1"></i>Room Status
+</a>
+<a href="{{ url_for('web.guest_requests') }}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">
+    <i class="fas fa-concierge-bell mr-1"></i>Guest Requests
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header with Breadcrumb -->
+    <div class="mb-8">
+        <nav class="flex mb-4" aria-label="Breadcrumb">
+            <ol class="inline-flex items-center space-x-1 md:space-x-3">
+                <li class="inline-flex items-center">
+                    <a href="{{ url_for('web.front_office_dashboard') }}" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-home mr-2"></i>Front Office
+                    </a>
+                </li>
+                <li>
+                    <div class="flex items-center">
+                        <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                        <a href="{{ url_for('web.guest_requests') }}" class="text-gray-500 hover:text-gray-700">Guest Requests</a>
+                    </div>
+                </li>
+                <li aria-current="page">
+                    <div class="flex items-center">
+                        <i class="fas fa-chevron-right text-gray-400 mx-2"></i>
+                        <span class="text-gray-900 font-medium">Guest History</span>
+                    </div>
+                </li>
+            </ol>
+        </nav>
+        
+        <div class="flex justify-between items-start">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Guest Request History</h1>
+                <p class="mt-2 text-gray-600">{{ guest.user.first_name }} {{ guest.user.last_name }} - Room {{ guest.room.number if guest.room else 'N/A' }}</p>
+            </div>
+            <a href="{{ url_for('web.guest_requests') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Requests
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <!-- Sidebar - Guest Info & Stats -->
+        <div class="lg:col-span-1 space-y-6">
+            <!-- Guest Information -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-user mr-2"></i>Guest Information
+                    </h3>
+                </div>
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="h-16 w-16 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-blue-600 text-2xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-lg font-medium text-gray-900">
+                                {{ guest.user.first_name }} {{ guest.user.last_name }}
+                            </p>
+                            <p class="text-sm text-gray-500">{{ guest.user.email }}</p>
+                        </div>
+                    </div>
+                    
+                    <dl class="space-y-3 mt-4">
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Room Number</dt>
+                            <dd class="text-sm text-gray-900">{{ guest.room.number if guest.room else 'Not assigned' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Booking Reference</dt>
+                            <dd class="text-sm text-gray-900">{{ guest.booking_reference }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Check-in</dt>
+                            <dd class="text-sm text-gray-900">{{ guest.check_in_date.strftime('%b %d, %Y') }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Check-out</dt>
+                            <dd class="text-sm text-gray-900">{{ guest.check_out_date.strftime('%b %d, %Y') }}</dd>
+                        </div>
+                        {% if guest.user.phone %}
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Phone</dt>
+                            <dd class="text-sm text-gray-900">{{ guest.user.phone }}</dd>
+                        </div>
+                        {% endif %}
+                    </dl>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-chart-bar mr-2"></i>Request Statistics
+                    </h3>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-medium text-gray-500">Total Requests</span>
+                        <span class="text-2xl font-bold text-gray-900">{{ guest_requests|length }}</span>
+                    </div>
+                    <div class="border-t border-gray-200 pt-4 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">
+                                <i class="fas fa-clock text-yellow-500 mr-2"></i>Pending
+                            </span>
+                            <span class="text-sm font-semibold text-gray-900">
+                                {{ guest_requests|selectattr('status.value', 'equalto', 'pending')|list|length }}
+                            </span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">
+                                <i class="fas fa-play text-purple-500 mr-2"></i>In Progress
+                            </span>
+                            <span class="text-sm font-semibold text-gray-900">
+                                {{ guest_requests|selectattr('status.value', 'equalto', 'in_progress')|list|length }}
+                            </span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">
+                                <i class="fas fa-check text-green-500 mr-2"></i>Completed
+                            </span>
+                            <span class="text-sm font-semibold text-gray-900">
+                                {{ guest_requests|selectattr('status.value', 'equalto', 'completed')|list|length }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content - Request List -->
+        <div class="lg:col-span-3">
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-medium text-gray-900">
+                        <i class="fas fa-list mr-2"></i>All Requests ({{ guest_requests|length }})
+                    </h2>
+                </div>
+                
+                {% if guest_requests %}
+                <div class="divide-y divide-gray-200">
+                    {% for request in guest_requests %}
+                    <div class="p-6 hover:bg-gray-50 cursor-pointer" onclick="window.location.href='{{ url_for('web.guest_request_detail', request_id=request.id) }}'">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <h3 class="text-lg font-medium text-gray-900">{{ request.title }}</h3>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                        {% if request.status.value == 'pending' %}bg-yellow-100 text-yellow-800
+                                        {% elif request.status.value == 'acknowledged' %}bg-blue-100 text-blue-800
+                                        {% elif request.status.value == 'in_progress' %}bg-purple-100 text-purple-800
+                                        {% elif request.status.value == 'completed' %}bg-green-100 text-green-800
+                                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                        {{ request.status.value.replace('_', ' ').upper() }}
+                                    </span>
+                                </div>
+                                
+                                <p class="text-sm text-gray-600 mb-3">{{ request.description[:150] }}{% if request.description|length > 150 %}...{% endif %}</p>
+                                
+                                <div class="flex items-center space-x-4 text-sm text-gray-500">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-hashtag mr-1"></i>
+                                        <span>{{ request.request_number }}</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i class="fas fa-tag mr-1"></i>
+                                        <span>{{ request.type.value.replace('_', ' ').title() }}</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i class="fas fa-calendar mr-1"></i>
+                                        <span>{{ request.created_at.strftime('%b %d, %Y at %I:%M %p') }}</span>
+                                    </div>
+                                    {% if request.assignee %}
+                                    <div class="flex items-center">
+                                        <i class="fas fa-user-check mr-1"></i>
+                                        <span>{{ request.assignee.first_name }} {{ request.assignee.last_name }}</span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="ml-4">
+                                <button class="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50">
+                                    <i class="fas fa-eye mr-1"></i>View Details
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-12 text-center">
+                    <i class="fas fa-inbox text-gray-400 text-4xl mb-4"></i>
+                    <p class="text-gray-500 text-lg">No requests found for this guest</p>
+                    <p class="text-gray-400 text-sm mt-2">This guest hasn't made any service requests yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

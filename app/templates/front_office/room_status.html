@@ -103,9 +103,23 @@
         </div>
     </div>
 
+    <!-- Quick Filters -->
+    <div class="mb-4 flex flex-wrap gap-2">
+        <button onclick="filterRequiresCleaning()" class="inline-flex items-center px-4 py-2 border border-orange-300 rounded-md shadow-sm text-sm font-medium text-orange-700 bg-orange-50 hover:bg-orange-100">
+            <i class="fas fa-exclamation-triangle mr-2"></i>Requires Cleaning First
+        </button>
+        <button onclick="clearAllFilters()" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+            <i class="fas fa-times mr-2"></i>Clear Filters
+        </button>
+    </div>
+
     <!-- Filters Panel -->
     <div id="filtersPanel" class="bg-white p-4 rounded-lg shadow mb-6 hidden">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Room Number</label>
+                <input type="text" id="roomNumberFilter" placeholder="e.g. 101, 201" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Floor</label>
                 <select id="floorFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -247,9 +261,11 @@
     let filteredRooms = [];
     let isGridMode = true;
     let currentFilters = {
+        roomNumber: '',
         floor: '',
         roomType: '',
-        status: ''
+        status: '',
+        requiresCleaning: false
     };
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -273,6 +289,7 @@
         document.getElementById('statusChangeForm').addEventListener('submit', handleStatusChange);
         
         // Filter change handlers
+        document.getElementById('roomNumberFilter').addEventListener('input', applyFilters);
         document.getElementById('floorFilter').addEventListener('change', applyFilters);
         document.getElementById('roomTypeFilter').addEventListener('change', applyFilters);
         document.getElementById('statusFilter').addEventListener('change', applyFilters);
@@ -281,17 +298,28 @@
     async function loadRooms() {
         HotelOps.showLoading(true);
         try {
-            const response = await HotelOps.apiRequest('/front-office/rooms');
-            if (response && response.ok) {
+            const response = await fetch('/api/v1/front-office/rooms', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (response.ok) {
                 const data = await response.json();
-                roomsData = data.rooms;
+                console.log('Rooms data loaded:', data);
+                roomsData = data.rooms || [];
                 filteredRooms = [...roomsData];
                 displayRooms();
                 updateStatusCounts();
                 populateFloorFilter();
+            } else {
+                console.error('Failed to load rooms:', response.status);
+                HotelOps.showToast('error', 'Failed to load rooms: ' + response.status);
             }
         } catch (error) {
-            HotelOps.showToast('error', 'Failed to load rooms');
+            console.error('Error loading rooms:', error);
+            HotelOps.showToast('error', 'Failed to load rooms: ' + error.message);
         } finally {
             HotelOps.showLoading(false);
         }
@@ -338,20 +366,22 @@
         card.onclick = () => showRoomDetails(room);
 
         card.innerHTML = `
-            <div class="flex justify-between items-start mb-2">
-                <span class="text-lg font-bold text-gray-900">${room.number}</span>
-                <div class="flex items-center space-x-1">
-                    <div class="w-3 h-3 ${config.bg} rounded-full"></div>
-                    <span class="text-xs font-medium ${config.text}">${config.label}</span>
+            <div class="flex justify-between items-start mb-3">
+                <span class="text-2xl font-bold text-gray-900">${room.number}</span>
+                <div class="flex items-center space-x-2 px-2 py-1 rounded-md ${config.bg} bg-opacity-20">
+                    <div class="w-2 h-2 ${config.bg} rounded-full"></div>
+                    <span class="text-xs font-bold ${config.text}">${config.label}</span>
                 </div>
             </div>
             
-            <div class="text-xs text-gray-500 mb-1">Floor ${room.floor}</div>
-            <div class="text-xs text-gray-600 mb-2">${room.room_type.replace('_', ' ').toUpperCase()}</div>
+            <div class="text-sm text-gray-500 mb-1">
+                <i class="fas fa-layer-group mr-1"></i>Floor ${room.floor}
+            </div>
+            <div class="text-sm text-gray-600 mb-3 font-medium">${room.room_type.replace('_', ' ').toUpperCase()}</div>
             
-            ${room.guest ? `
+            ${room.guest && room.guest.user ? `
                 <div class="text-xs text-blue-600 mb-1 truncate">
-                    <i class="fas fa-user mr-1"></i>${room.guest.user.first_name} ${room.guest.user.last_name}
+                    <i class="fas fa-user mr-1"></i>${room.guest.user.first_name || ''} ${room.guest.user.last_name || ''}
                 </div>
             ` : ''}
             
@@ -362,15 +392,15 @@
             ` : ''}
             
             ${room.last_cleaned ? `
-                <div class="text-xs text-gray-400">
+                <div class="text-xs text-gray-400 mt-2">
                     <i class="fas fa-clock mr-1"></i>Cleaned ${formatTimestamp(room.last_cleaned)}
                 </div>
             ` : ''}
             
-            <div class="absolute top-2 right-2">
+            <div class="mt-3 pt-3 border-t border-gray-200">
                 <button onclick="event.stopPropagation(); showStatusChangeModal(${room.id})" 
-                        class="text-gray-400 hover:text-gray-600 text-xs">
-                    <i class="fas fa-edit"></i>
+                        class="w-full text-center text-xs text-blue-600 hover:text-blue-800 font-medium">
+                    <i class="fas fa-edit mr-1"></i>Change Status
                 </button>
             </div>
         `;
@@ -415,7 +445,7 @@
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${room.room_type.replace('_', ' ').toUpperCase()}</td>
             <td class="px-6 py-4 whitespace-nowrap">${statusLabels[room.status]}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                ${room.guest ? `${room.guest.user.first_name} ${room.guest.user.last_name}` : '-'}
+                ${room.guest && room.guest.user ? `${room.guest.user.first_name || ''} ${room.guest.user.last_name || ''}` : '-'}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                 ${room.last_cleaned ? formatTimestamp(room.last_cleaned) : 'N/A'}
@@ -471,26 +501,113 @@
     }
 
     function applyFilters() {
+        const roomNumberFilter = document.getElementById('roomNumberFilter').value.trim();
         const floorFilter = document.getElementById('floorFilter').value;
         const roomTypeFilter = document.getElementById('roomTypeFilter').value;
         const statusFilter = document.getElementById('statusFilter').value;
 
-        currentFilters = {
-            floor: floorFilter,
-            roomType: roomTypeFilter,
-            status: statusFilter
-        };
+        currentFilters.roomNumber = roomNumberFilter;
+        currentFilters.floor = floorFilter;
+        currentFilters.roomType = roomTypeFilter;
+        currentFilters.status = statusFilter;
 
         filteredRooms = roomsData.filter(room => {
+            const matchesRoomNumber = !roomNumberFilter || room.number.toLowerCase().includes(roomNumberFilter.toLowerCase());
             const matchesFloor = !floorFilter || room.floor.toString() === floorFilter;
             const matchesType = !roomTypeFilter || room.room_type === roomTypeFilter;
             const matchesStatus = !statusFilter || room.status === statusFilter;
             
-            return matchesFloor && matchesType && matchesStatus;
+            return matchesRoomNumber && matchesFloor && matchesType && matchesStatus;
         });
+
+        // Apply cleaning priority sort if enabled
+        if (currentFilters.requiresCleaning) {
+            sortByCleaningPriority();
+        }
 
         displayRooms();
         updateStatusCounts();
+    }
+
+    function filterRequiresCleaning() {
+        currentFilters.requiresCleaning = true;
+        
+        // Filter to show only rooms that need cleaning
+        filteredRooms = roomsData.filter(room => {
+            return room.status === 'occupied_dirty' || 
+                   room.status === 'vacant_dirty' ||
+                   (room.status === 'occupied_clean' && room.guest && isCheckoutToday(room.guest.check_out_date));
+        });
+
+        // Sort by priority: dirtiest first, then booked, then others
+        sortByCleaningPriority();
+
+        displayRooms();
+        updateStatusCounts();
+        HotelOps.showToast('info', 'Showing rooms requiring cleaning (sorted by priority)');
+    }
+
+    function sortByCleaningPriority() {
+        filteredRooms.sort((a, b) => {
+            // Priority 1: Occupied Dirty (dirtiest - guests are waiting)
+            const aPriority1 = a.status === 'occupied_dirty' ? 1 : 0;
+            const bPriority1 = b.status === 'occupied_dirty' ? 1 : 0;
+            if (aPriority1 !== bPriority1) return bPriority1 - aPriority1;
+
+            // Priority 2: Vacant Dirty with upcoming booking (booked rooms)
+            const aHasBooking = a.status === 'vacant_dirty' && hasUpcomingBooking(a);
+            const bHasBooking = b.status === 'vacant_dirty' && hasUpcomingBooking(b);
+            if (aHasBooking !== bHasBooking) return bHasBooking - aHasBooking;
+
+            // Priority 3: Checkout today (needs cleaning soon)
+            const aCheckoutToday = a.guest && isCheckoutToday(a.guest.check_out_date);
+            const bCheckoutToday = b.guest && isCheckoutToday(b.guest.check_out_date);
+            if (aCheckoutToday !== bCheckoutToday) return bCheckoutToday - aCheckoutToday;
+
+            // Priority 4: Other vacant dirty rooms
+            const aVacantDirty = a.status === 'vacant_dirty' ? 1 : 0;
+            const bVacantDirty = b.status === 'vacant_dirty' ? 1 : 0;
+            if (aVacantDirty !== bVacantDirty) return bVacantDirty - aVacantDirty;
+
+            // Finally sort by room number
+            return a.number.localeCompare(b.number);
+        });
+    }
+
+    function hasUpcomingBooking(room) {
+        // Check if room has a booking in the next 24 hours
+        // This would ideally come from the backend, but we can check if there's guest data
+        return room.next_booking || (room.guest && new Date(room.guest.check_in_date) <= new Date(Date.now() + 86400000));
+    }
+
+    function isCheckoutToday(checkoutDate) {
+        if (!checkoutDate) return false;
+        const today = new Date();
+        const checkout = new Date(checkoutDate);
+        return today.toDateString() === checkout.toDateString();
+    }
+
+    function clearAllFilters() {
+        // Reset all filter inputs
+        document.getElementById('roomNumberFilter').value = '';
+        document.getElementById('floorFilter').value = '';
+        document.getElementById('roomTypeFilter').value = '';
+        document.getElementById('statusFilter').value = '';
+
+        // Reset filter state
+        currentFilters = {
+            roomNumber: '',
+            floor: '',
+            roomType: '',
+            status: '',
+            requiresCleaning: false
+        };
+
+        // Show all rooms
+        filteredRooms = [...roomsData];
+        displayRooms();
+        updateStatusCounts();
+        HotelOps.showToast('info', 'All filters cleared');
     }
 
     function toggleViewMode() {
@@ -559,10 +676,10 @@
                 <div>
                     <h4 class="font-semibold text-gray-900 mb-3">Current Status</h4>
                     <div class="space-y-2 text-sm">
-                        ${room.guest ? `
-                            <div><span class="font-medium">Guest:</span> ${room.guest.user.first_name} ${room.guest.user.last_name}</div>
-                            <div><span class="font-medium">Check-in:</span> ${formatDate(room.guest.check_in_date)}</div>
-                            <div><span class="font-medium">Check-out:</span> ${formatDate(room.guest.check_out_date)}</div>
+                        ${room.guest && room.guest.user ? `
+                            <div><span class="font-medium">Guest:</span> ${room.guest.user.first_name || ''} ${room.guest.user.last_name || ''}</div>
+                            <div><span class="font-medium">Check-in:</span> ${room.guest.check_in_date ? formatDate(room.guest.check_in_date) : 'N/A'}</div>
+                            <div><span class="font-medium">Check-out:</span> ${room.guest.check_out_date ? formatDate(room.guest.check_out_date) : 'N/A'}</div>
                         ` : '<div class="text-gray-500">No current guest</div>'}
                         
                         ${room.current_assignment ? `
@@ -752,6 +869,8 @@
     window.showFilters = showFilters;
     window.refreshAllRooms = refreshAllRooms;
     window.applyFilters = applyFilters;
+    window.filterRequiresCleaning = filterRequiresCleaning;
+    window.clearAllFilters = clearAllFilters;
 
 </script>
 

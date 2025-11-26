@@ -1,5 +1,5 @@
 // Replace with your Flask server IP address
-export const API_BASE_URL = 'http://192.168.0.13:5000/api/v1';
+export const API_BASE_URL = 'http://192.168.100.58:5000/api/v1';
 
 export const REQUEST_TYPES = {
   room_service: { name: 'Room Service', icon: 'fast-food' },

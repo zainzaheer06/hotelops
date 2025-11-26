@@ -14,7 +14,7 @@ from datetime import datetime
 @jwt_required()
 def create_guest_request():
     try:
-        user_id = get_jwt_identity()
+        user_id = int(get_jwt_identity())
         user = User.query.get(user_id)
         
         if not user or user.role != UserRole.GUEST:
@@ -77,7 +77,7 @@ def create_guest_request():
 @jwt_required()
 def get_guest_requests_guest():
     try:
-        user_id = get_jwt_identity()
+        user_id = int(get_jwt_identity())
         user = User.query.get(user_id)
         
         if not user or user.role != UserRole.GUEST:
@@ -103,7 +103,7 @@ def get_guest_requests_guest():
 @jwt_required()
 def submit_feedback():
     try:
-        user_id = get_jwt_identity()
+        user_id = int(get_jwt_identity())
         user = User.query.get(user_id)
         
         if not user or user.role != UserRole.GUEST:
@@ -151,7 +151,7 @@ def submit_feedback():
 @jwt_required()
 def get_available_services():
     try:
-        user_id = get_jwt_identity()
+        user_id = int(get_jwt_identity())
         user = User.query.get(user_id)
         
         if not user or user.role != UserRole.GUEST:

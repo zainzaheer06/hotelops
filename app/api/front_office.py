@@ -257,7 +257,7 @@ def get_available_rooms():
                 continue
         
         return jsonify({
-            'rooms': available_rooms,  # Changed from 'available_rooms' to 'rooms' to match template expectation
+            'available_rooms': available_rooms,
             'count': len(available_rooms),
             'total_available': len(available_rooms)
         })

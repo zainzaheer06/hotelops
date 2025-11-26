@@ -69,23 +69,33 @@ def guest_request_detail(user, request_id):
     try:
         print(f"✅ Guest request detail page accessed by user {user.id} for request {request_id}")
         
-        # Get the specific guest request
+        # Get the specific guest request - relationships will be loaded automatically
         guest_request = GuestRequest.query.filter_by(id=request_id).first()
         
         if not guest_request:
+            print(f"❌ Guest request {request_id} not found")
             flash('Guest request not found', 'error')
             return redirect(url_for('web.guest_requests'))
         
-        # Verify the request belongs to the user's property
+        # Verify the request has a room and belongs to the user's property
+        if not guest_request.room:
+            print(f"❌ Guest request {request_id} has no room")
+            flash('Invalid guest request - no room assigned', 'error')
+            return redirect(url_for('web.guest_requests'))
+            
         if guest_request.room.property_id != user.property_id:
+            print(f"❌ Access denied - request property {guest_request.room.property_id} != user property {user.property_id}")
             flash('Access denied to this guest request', 'error')
             return redirect(url_for('web.guest_requests'))
         
+        print(f"✅ Rendering detail page for request {request_id}")
         return render_template('front_office/guest_request_detail.html', 
                              user=user, 
                              guest_request=guest_request)
     except Exception as e:
+        import traceback
         print(f"❌ Error in guest_request_detail: {e}")
+        print(traceback.format_exc())
         current_app.logger.error(f"Guest request detail error: {str(e)}")
         flash('Error loading guest request details', 'error')
         return redirect(url_for('web.guest_requests'))

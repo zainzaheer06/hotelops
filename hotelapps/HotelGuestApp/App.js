@@ -9,6 +9,7 @@ import Toast from 'react-native-toast-message';
 import LoginScreen from './src/screens/LoginScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import ServicesScreen from './src/screens/ServicesScreen';
+import ServiceTemplateScreen from './src/screens/ServiceTemplateScreen';
 import CreateRequestScreen from './src/screens/CreateRequestScreen';
 import RequestsScreen from './src/screens/RequestsScreen';
 
@@ -45,6 +46,11 @@ export default function App() {
             name="Services" 
             component={ServicesScreen}
             options={{ title: 'Available Services' }}
+          />
+          <Stack.Screen 
+            name="ServiceTemplate" 
+            component={ServiceTemplateScreen}
+            options={{ title: 'Select Items' }}
           />
           <Stack.Screen 
             name="CreateRequest" 

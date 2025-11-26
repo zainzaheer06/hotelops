@@ -28,7 +28,7 @@
         <nav class="flex mb-4" aria-label="Breadcrumb">
             <ol class="inline-flex items-center space-x-1 md:space-x-3">
                 <li class="inline-flex items-center">
-                    <a href="{{ url_for('web.front_office_main') }}" class="text-gray-500 hover:text-gray-700">
+                    <a href="{{ url_for('web.front_office_dashboard') }}" class="text-gray-500 hover:text-gray-700">
                         <i class="fas fa-home mr-2"></i>Front Office
                     </a>
                 </li>
@@ -73,6 +73,10 @@
                 {% if guest_request.status.value == 'pending' %}
                 <button onclick="showAssignModal()" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
                     <i class="fas fa-user-plus mr-2"></i>Assign Staff
+                </button>
+                {% elif guest_request.assignee and guest_request.status.value in ['acknowledged', 'in_progress'] %}
+                <button onclick="showReassignModal()" class="inline-flex items-center px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700">
+                    <i class="fas fa-exchange-alt mr-2"></i>Reassign Staff
                 </button>
                 {% endif %}
                 
@@ -295,7 +299,7 @@
                             </div>
                             <div>
                                 <dt class="text-sm font-medium text-gray-500">Room Type</dt>
-                                <dd class="text-sm text-gray-900">{{ guest_request.room.room_type.replace('_', ' ').title() }}</dd>
+                                <dd class="text-sm text-gray-900">{{ guest_request.room.room_type.value.replace('_', ' ').title() }}</dd>
                             </div>
                             <div>
                                 <dt class="text-sm font-medium text-gray-500">Floor</dt>
@@ -365,26 +369,14 @@
             <div class="bg-white shadow rounded-lg">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h3 class="text-lg font-medium text-gray-900">
-                        <i class="fas fa-bolt mr-2"></i>Quick Actions
+                        <i class="fas fa-history mr-2"></i>Guest History
                     </h3>
                 </div>
-                <div class="p-6 space-y-3">
-                    <button onclick="duplicateRequest()" class="w-full text-left px-4 py-3 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200">
-                        <i class="fas fa-copy text-blue-600 mr-3"></i>
-                        <span class="font-medium text-blue-900">Duplicate Request</span>
-                        <p class="text-sm text-blue-700 mt-1">Create similar request</p>
-                    </button>
-                    
+                <div class="p-6">
                     <button onclick="viewGuestHistory()" class="w-full text-left px-4 py-3 bg-green-50 hover:bg-green-100 rounded-lg border border-green-200">
-                        <i class="fas fa-history text-green-600 mr-3"></i>
-                        <span class="font-medium text-green-900">Guest History</span>
-                        <p class="text-sm text-green-700 mt-1">View all guest requests</p>
-                    </button>
-                    
-                    <button onclick="createFollowUp()" class="w-full text-left px-4 py-3 bg-purple-50 hover:bg-purple-100 rounded-lg border border-purple-200">
-                        <i class="fas fa-plus text-purple-600 mr-3"></i>
-                        <span class="font-medium text-purple-900">Follow-up Request</span>
-                        <p class="text-sm text-purple-700 mt-1">Create related request</p>
+                        <i class="fas fa-list text-green-600 mr-3"></i>
+                        <span class="font-medium text-green-900">View All Requests</span>
+                        <p class="text-sm text-green-700 mt-1">See complete request history for this guest</p>
                     </button>
                 </div>
             </div>
@@ -433,6 +425,57 @@
     </div>
 </div>
 
+<!-- Reassign Modal -->
+<div id="reassignModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative top-20 mx-auto p-5 border w-11/12 max-w-md shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">
+                <i class="fas fa-exchange-alt text-orange-600 mr-2"></i>Reassign Request
+            </h3>
+            <div class="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-md">
+                <p class="text-sm text-orange-800">
+                    <strong>Currently assigned to:</strong> {% if guest_request.assignee %}{{ guest_request.assignee.first_name }} {{ guest_request.assignee.last_name }}{% else %}Not assigned{% endif %}
+                </p>
+            </div>
+            <form id="reassignForm">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Reassign To</label>
+                        <select id="reassignToStaff" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500" required>
+                            <option value="">Select New Staff Member</option>
+                            <!-- Options will be loaded dynamically -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Reason for Reassignment</label>
+                        <select id="reassignReason" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500" required>
+                            <option value="">Select Reason</option>
+                            <option value="staff_unavailable">Staff Unavailable</option>
+                            <option value="workload">Workload Distribution</option>
+                            <option value="expertise">Requires Different Expertise</option>
+                            <option value="not_responding">Staff Not Responding</option>
+                            <option value="guest_request">Guest Requested Change</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Additional Notes</label>
+                        <textarea id="reassignNotes" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500" placeholder="Explain the reason for reassignment..."></textarea>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button type="button" onclick="closeReassignModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700">
+                        <i class="fas fa-exchange-alt mr-2"></i>Reassign Request
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Status Update Modal -->
 <div id="updateModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
     <div class="relative top-20 mx-auto p-5 border w-11/12 max-w-md shadow-lg rounded-md bg-white">
@@ -451,8 +494,8 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Update Notes</label>
-                        <textarea id="updateNotes" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Describe the update..." required></textarea>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Update Notes (Optional)</label>
+                        <textarea id="updateNotes" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Add any notes about this update..."></textarea>
                     </div>
                 </div>
                 <div class="flex justify-end space-x-3 mt-6">
@@ -521,6 +564,7 @@
 
 {% block extra_scripts %}
 <script>
+    console.log('Guest request detail script loaded');
     const requestId = {{ guest_request.id }};
     const guestEmail = '{{ guest_request.guest.user.email }}';
     const guestPhone = '{{ guest_request.guest.user.phone or "" }}';
@@ -550,6 +594,7 @@
 
     function setupEventListeners() {
         document.getElementById('assignForm').addEventListener('submit', handleAssignment);
+        document.getElementById('reassignForm').addEventListener('submit', handleReassignment);
         document.getElementById('updateForm').addEventListener('submit', handleStatusUpdate);
         document.getElementById('messageTemplate').addEventListener('change', loadMessageTemplate);
     }
@@ -568,15 +613,21 @@
     }
 
     function populateStaffSelect() {
-        const select = document.getElementById('assignToStaff');
-        select.innerHTML = '<option value="">Select Staff Member</option>';
+        const assignSelect = document.getElementById('assignToStaff');
+        const reassignSelect = document.getElementById('reassignToStaff');
         
-        staffMembers.forEach(staff => {
-            const option = document.createElement('option');
-            option.value = staff.user_id;
-            option.textContent = `${staff.user.first_name} ${staff.user.last_name} - ${staff.department}`;
-            select.appendChild(option);
-        });
+        const populateSelect = (select) => {
+            select.innerHTML = '<option value="">Select Staff Member</option>';
+            staffMembers.forEach(staff => {
+                const option = document.createElement('option');
+                option.value = staff.user_id;
+                option.textContent = `${staff.user.first_name} ${staff.user.last_name} - ${staff.department}`;
+                select.appendChild(option);
+            });
+        };
+        
+        if (assignSelect) populateSelect(assignSelect);
+        if (reassignSelect) populateSelect(reassignSelect);
     }
 
     function showAssignModal() {
@@ -586,6 +637,74 @@
     function closeAssignModal() {
         document.getElementById('assignModal').classList.add('hidden');
         document.getElementById('assignForm').reset();
+    }
+
+    function showReassignModal() {
+        console.log('showReassignModal called');
+        const modal = document.getElementById('reassignModal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            console.log('Reassign modal shown');
+        } else {
+            console.error('Reassign modal not found');
+            alert('Error: Modal not found. Please refresh the page.');
+        }
+    }
+
+    function closeReassignModal() {
+        console.log('closeReassignModal called');
+        const modal = document.getElementById('reassignModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            document.getElementById('reassignForm').reset();
+        }
+    }
+
+    async function handleReassignment(event) {
+        event.preventDefault();
+        
+        const newStaffId = document.getElementById('reassignToStaff').value;
+        const reason = document.getElementById('reassignReason').value;
+        const notes = document.getElementById('reassignNotes').value;
+
+        if (!newStaffId) {
+            HotelOps.showToast('error', 'Please select a staff member');
+            return;
+        }
+
+        if (!reason) {
+            HotelOps.showToast('error', 'Please select a reason for reassignment');
+            return;
+        }
+
+        HotelOps.showLoading(true);
+        try {
+            const response = await fetch(`/api/v1/front-office/guest-requests/${requestId}/assign`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    assigned_to: parseInt(newStaffId),
+                    notes: `REASSIGNED - Reason: ${reason}. ${notes || 'No additional notes'}`
+                })
+            });
+
+            if (response.ok) {
+                HotelOps.showToast('success', 'Request reassigned successfully');
+                closeReassignModal();
+                // Reload page to show new assignment
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                const error = await response.json();
+                HotelOps.showToast('error', 'Failed to reassign request', error.error || 'Unknown error');
+            }
+        } catch (error) {
+            console.error('Reassignment error:', error);
+            HotelOps.showToast('error', 'Failed to reassign request');
+        } finally {
+            HotelOps.showLoading(false);
+        }
     }
 
     async function handleAssignment(event) {
@@ -686,11 +805,14 @@
     }
 
     function initializeMessageTemplates() {
+        const guestName = '{{ guest_request.guest.user.first_name }}';
+        const requestTitle = 'your request';
+        
         const templates = {
-            'acknowledged': `Dear {{ guest_request.guest.user.first_name }},\n\nWe have received your request for "{{ guest_request.title }}" and our team is reviewing it. We will keep you updated on the progress.\n\nThank you for your patience.\n\nBest regards,\nFront Office Team`,
-            'in_progress': `Dear {{ guest_request.guest.user.first_name }},\n\nOur team is currently working on your request for "{{ guest_request.title }}". We expect to have this completed shortly.\n\nThank you for your patience.\n\nBest regards,\nFront Office Team`,
-            'completed': `Dear {{ guest_request.guest.user.first_name }},\n\nWe are pleased to inform you that your request for "{{ guest_request.title }}" has been completed.\n\nIf you need any further assistance, please don't hesitate to contact us.\n\nBest regards,\nFront Office Team`,
-            'delayed': `Dear {{ guest_request.guest.user.first_name }},\n\nWe apologize for the delay with your request for "{{ guest_request.title }}". Our team is working to resolve this as quickly as possible.\n\nWe appreciate your patience and will update you shortly.\n\nBest regards,\nFront Office Team`
+            'acknowledged': `Dear ${guestName},\n\nWe have received your request and our team is reviewing it. We will keep you updated on the progress.\n\nThank you for your patience.\n\nBest regards,\nFront Office Team`,
+            'in_progress': `Dear ${guestName},\n\nOur team is currently working on your request. We expect to have this completed shortly.\n\nThank you for your patience.\n\nBest regards,\nFront Office Team`,
+            'completed': `Dear ${guestName},\n\nWe are pleased to inform you that your request has been completed.\n\nIf you need any further assistance, please don't hesitate to contact us.\n\nBest regards,\nFront Office Team`,
+            'delayed': `Dear ${guestName},\n\nWe apologize for the delay with your request. Our team is working to resolve this as quickly as possible.\n\nWe appreciate your patience and will update you shortly.\n\nBest regards,\nFront Office Team`
         };
 
         window.messageTemplates = templates;
@@ -725,7 +847,7 @@
 
     function emailGuest() {
         // Pre-fill email client or show email modal
-        const subject = `Update on your request: {{ guest_request.title }}`;
+        const subject = 'Update on your request #{{ guest_request.request_number }}';
         const message = document.getElementById('communicationMessage').value || 'Please select a message template or write a custom message.';
         
         if (!message.trim()) {
@@ -878,9 +1000,7 @@
                 original_id: requestId,
                 guest_id: {{ guest_request.guest.id }},
                 room_id: {{ guest_request.room.id }},
-                type: '{{ guest_request.type.value }}',
-                title: '{{ guest_request.title }}',
-                description: '{{ guest_request.description }}'
+                type: '{{ guest_request.type.value }}'
             });
             
             window.location.href = `/front-office/guest-requests/new?${params}`;
@@ -889,7 +1009,7 @@
 
     function viewGuestHistory() {
         // Redirect to guest history page
-        window.location.href = `/front-office/guests/{{ guest_request.guest.id }}/history`;
+        window.location.href = `/web/front-office/guests/{{ guest_request.guest.id }}/history`;
     }
 
     function createFollowUp() {
@@ -908,6 +1028,8 @@
     // Make functions available globally
     window.showAssignModal = showAssignModal;
     window.closeAssignModal = closeAssignModal;
+    window.showReassignModal = showReassignModal;
+    window.closeReassignModal = closeReassignModal;
     window.showUpdateModal = showUpdateModal;
     window.closeUpdateModal = closeUpdateModal;
     window.showCommunicationModal = showCommunicationModal;
@@ -918,6 +1040,7 @@
     window.printRequest = printRequest;
     window.duplicateRequest = duplicateRequest;
     window.viewGuestHistory = viewGuestHistory;
+    window.createFollowUp = createFollowUp;
     window.createFollowUp = createFollowUp;
     window.loadMessageTemplate = loadMessageTemplate;
 </script>

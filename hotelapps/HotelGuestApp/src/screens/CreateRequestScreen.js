@@ -17,12 +17,12 @@ import Toast from 'react-native-toast-message';
 import { REQUEST_TYPES } from '../utils/config';
 
 export default function CreateRequestScreen({ route, navigation }) {
-  const { serviceType } = route.params;
+  const { serviceType, prefilledTitle, prefilledDescription, prefilledNotes } = route.params;
   const dispatch = useDispatch();
   
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [specialInstructions, setSpecialInstructions] = useState('');
+  const [title, setTitle] = useState(prefilledTitle || '');
+  const [description, setDescription] = useState(prefilledDescription || '');
+  const [specialInstructions, setSpecialInstructions] = useState(prefilledNotes || '');
   const [loading, setLoading] = useState(false);
 
   const serviceInfo = REQUEST_TYPES[serviceType] || { name: 'Service Request' };

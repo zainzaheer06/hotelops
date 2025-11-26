@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -7,28 +7,11 @@ import {
   ScrollView,
   SafeAreaView,
 } from 'react-native';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
-import { apiService } from '../services/api';
-import { setServices } from '../store/store';
 
 export default function HomeScreen({ navigation }) {
   const { user } = useSelector((state) => state.auth);
-  const { services } = useSelector((state) => state.requests);
-  const dispatch = useDispatch();
-
-  useEffect(() => {
-    loadServices();
-  }, []);
-
-  const loadServices = async () => {
-    try {
-      const data = await apiService.getServices();
-      dispatch(setServices(data.services));
-    } catch (error) {
-      console.error('Error loading services:', error);
-    }
-  };
 
  const menuItems = [
   {

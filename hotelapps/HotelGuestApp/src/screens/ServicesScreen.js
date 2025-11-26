@@ -27,11 +27,20 @@ export default function ServicesScreen({ navigation }) {
       dispatch(setServices(data.services));
     } catch (error) {
       console.error('Error loading services:', error);
+      // Use default services from config if API fails
+      const defaultServices = Object.entries(REQUEST_TYPES).map(([type, info]) => ({
+        type,
+        name: info.name,
+        description: `Request ${info.name.toLowerCase()} assistance`,
+        icon: info.icon
+      }));
+      dispatch(setServices(defaultServices));
     }
   };
 
   const handleServiceSelect = (service) => {
-    navigation.navigate('CreateRequest', { serviceType: service.type });
+    // Navigate to template screen first
+    navigation.navigate('ServiceTemplate', { serviceType: service.type });
   };
 
   const renderService = ({ item }) => {

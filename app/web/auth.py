@@ -24,14 +24,12 @@ def login():
                 flash('Login successful!', 'success')
                 # Redirect based on role
                 role = user['role']
-                if role in ['housekeeping_supervisor', 'manager']:
+                if role in ['housekeeping_supervisor', 'manager', 'housekeeping_staff']:
                     return redirect(url_for('web.supervisor_dashboard'))
                 elif role == 'front_office':
                     return redirect(url_for('web.front_office_dashboard'))
                 elif role in ['maintenance_staff', 'maintenance_supervisor']:
                     return redirect(url_for('web.maintenance_dashboard'))
-                elif role == 'housekeeping_staff':
-                    return redirect(url_for('web.housekeeping_dashboard'))
                 else:
                     return redirect(url_for('web.supervisor_dashboard'))
             else:
@@ -190,13 +188,11 @@ def login_success():
             session['role'] = user_role
 
     # Redirect based on user role
-    if user_role in ['housekeeping_supervisor', 'manager']:
+    if user_role in ['housekeeping_supervisor', 'manager', 'housekeeping_staff']:
         return redirect(url_for('web.supervisor_dashboard'))
     elif user_role == 'front_office':
         return redirect(url_for('web.front_office_dashboard'))
     elif user_role in ['maintenance_staff', 'maintenance_supervisor']:
         return redirect(url_for('web.maintenance_dashboard'))
-    elif user_role == 'housekeeping_staff':
-        return redirect(url_for('web.housekeeping_dashboard'))
     else:
         return redirect(url_for('web.supervisor_dashboard'))  # Default to supervisor
