@@ -11,7 +11,7 @@ import {
 import { useSelector, useDispatch } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/api';
-import { setTasks, setRequests, setUnreadCount, logout } from '../store/store';
+import { setTasks, setRequests, setUnreadCount, logout, setFilter } from '../store/store';
 import Toast from 'react-native-toast-message';
 import { NotificationService } from '../services/notificationService';
 
@@ -19,8 +19,11 @@ export default function HomeScreen({ navigation }) {
   const { user } = useSelector((state) => state.auth);
   const { tasks } = useSelector((state) => state.tasks);
   const { requests, unreadCount } = useSelector((state) => state.requests);
+  const { unreadCount: notificationUnreadCount } = useSelector((state) => state.notifications);
   const dispatch = useDispatch();
   const [refreshing, setRefreshing] = useState(false);
+  const [isAvailable, setIsAvailable] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [stats, setStats] = useState({
     pendingTasks: 0,
     inProgressTasks: 0,
@@ -30,61 +33,117 @@ export default function HomeScreen({ navigation }) {
 
   useEffect(() => {
     loadDashboardData();
+    loadAvailability();
+    
+    // Listen for socket events
+    try {
+      const socket = NotificationService.getSocket();
+      if (socket) {
+        socket.on('staff_availability_changed', handleAvailabilityChange);
+        socket.on('task_updated', handleTaskUpdate);
+        socket.on('request_assigned', handleTaskAssigned);
+        
+        return () => {
+          socket.off('staff_availability_changed', handleAvailabilityChange);
+          socket.off('task_updated', handleTaskUpdate);
+          socket.off('request_assigned', handleTaskAssigned);
+        };
+      }
+    } catch (error) {
+      console.log('Socket not available:', error);
+    }
   }, []);
+
+  const handleTaskUpdate = (data) => {
+    console.log('Task updated, refreshing stats');
+    loadDashboardData();
+  };
+
+  const handleTaskAssigned = (data) => {
+    console.log('Task assigned, refreshing stats');
+    loadDashboardData();
+  };
+
+  const handleAvailabilityChange = (data) => {
+    // Update if it's for this user
+    if (data.staff_id === user?.id) {
+      setIsAvailable(data.is_available);
+    }
+  };
+
+  const loadAvailability = async () => {
+    try {
+      const profile = await apiService.getProfile();
+      setIsAvailable(profile.is_available !== false);
+    } catch (error) {
+      console.error('Load availability error:', error);
+    }
+  };
+
+  const toggleAvailability = async () => {
+    setLoading(true);
+    try {
+      const response = await apiService.toggleAvailability();
+      setIsAvailable(response.is_available);
+      
+      Toast.show({
+        type: 'success',
+        text1: response.is_available ? 'You are now Active' : 'You are now Inactive',
+        text2: response.is_available ? 'You can receive task assignments' : 'You will not receive new tasks',
+        position: 'top',
+        visibilityTime: 3000,
+      });
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to update availability',
+        position: 'top',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const loadDashboardData = async () => {
     try {
-      // Load data individually to handle failures gracefully
-      let tasksData = { tasks: [] };
-      let requestsData = { requests: [] };
-      let statsData = null;
-
-      try {
-        tasksData = await apiService.getTasks();
-      } catch (err) {
-        console.log('Tasks API not available:', err.message);
-      }
-
-      try {
-        requestsData = await apiService.getRequests();
-      } catch (err) {
-        console.log('Requests API error:', err.message);
-      }
-
-      try {
-        statsData = await apiService.getStats();
-      } catch (err) {
-        console.log('Stats API error:', err.message);
-      }
-
-      dispatch(setTasks(tasksData.tasks || []));
-      dispatch(setRequests(requestsData.requests || []));
+      console.log('📊 Loading dashboard data...');
       
-      if (statsData) {
-        setStats({
-          pendingTasks: statsData.pending_tasks || 0,
-          inProgressTasks: statsData.in_progress_tasks || 0,
-          completedToday: statsData.completed_today || 0,
-          pendingRequests: statsData.pending_requests || 0,
-        });
-      } else {
-        // Calculate stats from loaded data
-        const pending = (requestsData.requests || []).filter(r => r.status === 'pending').length;
-        const inProgress = (requestsData.requests || []).filter(r => r.status === 'in_progress').length;
-        setStats({
-          pendingTasks: 0,
-          inProgressTasks: 0,
-          completedToday: 0,
-          pendingRequests: pending,
-        });
-      }
-
-      // Calculate unread requests
-      const unread = (requestsData.requests || []).filter(r => r.status === 'pending').length;
-      dispatch(setUnreadCount(unread));
+      // Load tasks
+      const tasksData = await apiService.getTasks();
+      const loadedTasks = tasksData.tasks || [];
+      
+      console.log('📋 Tasks loaded:', loadedTasks.length);
+      dispatch(setTasks(loadedTasks));
+      
+      // Calculate stats from tasks
+      const today = new Date().toDateString();
+      const pending = loadedTasks.filter(t => 
+        t.status === 'pending' || t.status === 'acknowledged'
+      ).length;
+      const inProgress = loadedTasks.filter(t => t.status === 'in_progress').length;
+      const completedToday = loadedTasks.filter(t => {
+        if (t.status !== 'completed') return false;
+        const taskDate = new Date(t.updated_at || t.created_at).toDateString();
+        return taskDate === today;
+      }).length;
+      
+      setStats({
+        pendingTasks: pending,
+        inProgressTasks: inProgress,
+        completedToday: completedToday,
+        pendingRequests: 0,
+      });
+      
+      console.log('📊 Stats calculated:', { pending, inProgress, completedToday });
     } catch (error) {
-      console.error('Error loading dashboard:', error);
-      // Don't show error toast, just log it
+      console.error('❌ Error loading dashboard:', error);
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to load tasks',
+        position: 'top',
+      });
     }
   };
 
@@ -115,6 +174,14 @@ export default function HomeScreen({ navigation }) {
       onPress: () => navigation.navigate('Tasks'),
     },
     {
+      title: 'Notifications',
+      subtitle: notificationUnreadCount > 0 ? `${notificationUnreadCount} unread notifications` : 'All caught up!',
+      icon: 'notifications-outline',
+      color: '#f59e0b',
+      badge: notificationUnreadCount,
+      onPress: () => navigation.navigate('Notifications'),
+    },
+    {
       title: 'My Profile',
       subtitle: 'View profile and settings',
       icon: 'person-outline',
@@ -132,7 +199,7 @@ export default function HomeScreen({ navigation }) {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.welcome}>Welcome back!</Text>
             <Text style={styles.userName}>
               {user?.first_name} {user?.last_name}
@@ -141,63 +208,179 @@ export default function HomeScreen({ navigation }) {
               {user?.role?.replace('_', ' ').toUpperCase()} • ID: {user?.id?.toString().padStart(4, '0')}
             </Text>
           </View>
-          <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-            <Ionicons name="log-out-outline" size={24} color="#ef4444" />
+          <View style={styles.headerActions}>
+            <TouchableOpacity 
+              onPress={() => navigation.navigate('Notifications')} 
+              style={styles.notificationButton}
+            >
+              <Ionicons name="notifications-outline" size={24} color="#1e293b" />
+              {notificationUnreadCount > 0 && (
+                <View style={styles.notificationBadge}>
+                  <Text style={styles.notificationBadgeText}>
+                    {notificationUnreadCount > 9 ? '9+' : notificationUnreadCount}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
+              <Ionicons name="log-out-outline" size={24} color="#ef4444" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Work Status Toggle - Prominent on Dashboard */}
+        <View style={styles.availabilitySection}>
+          <TouchableOpacity 
+            style={[
+              styles.availabilityCard,
+              { borderColor: isAvailable ? '#10b981' : '#ef4444' }
+            ]}
+            onPress={toggleAvailability}
+            disabled={loading}
+            activeOpacity={0.7}
+          >
+            <View style={styles.availabilityContent}>
+              <View style={[
+                styles.statusDot, 
+                { backgroundColor: isAvailable ? '#10b981' : '#ef4444' }
+              ]} />
+              <View style={styles.availabilityInfo}>
+                <Text style={styles.availabilityTitle}>
+                  {isAvailable ? 'Active & Ready' : 'Inactive'}
+                </Text>
+                <Text style={styles.availabilitySubtitle}>
+                  {isAvailable 
+                    ? 'You can receive new task assignments' 
+                    : 'Tap to become available for tasks'}
+                </Text>
+              </View>
+              <View style={[
+                styles.toggleIndicator,
+                { backgroundColor: isAvailable ? '#10b981' : '#94a3b8' }
+              ]}>
+                <Ionicons 
+                  name={isAvailable ? 'checkmark' : 'close'} 
+                  size={20} 
+                  color="white" 
+                />
+              </View>
+            </View>
           </TouchableOpacity>
         </View>
 
-        {/* Stats Cards */}
+        {/* Stats Cards - Compact */}
         <View style={styles.statsContainer}>
-          <View style={styles.statCard}>
-            <View style={[styles.statIcon, { backgroundColor: '#dbeafe' }]}>
-              <Ionicons name="checkbox" size={24} color="#2563eb" />
-            </View>
-            <Text style={styles.statValue}>{stats.pendingTasks}</Text>
-            <Text style={styles.statLabel}>Pending Tasks</Text>
-          </View>
-
-          <View style={styles.statCard}>
+          <TouchableOpacity 
+            style={styles.statCard}
+            onPress={() => {
+              dispatch(setFilter('pending'));
+              navigation.navigate('Tasks');
+            }}
+            activeOpacity={0.7}
+          >
             <View style={[styles.statIcon, { backgroundColor: '#fef3c7' }]}>
-              <Ionicons name="time" size={24} color="#f59e0b" />
+              <Ionicons name="hourglass-outline" size={24} color="#f59e0b" />
             </View>
-            <Text style={styles.statValue}>{stats.inProgressTasks}</Text>
-            <Text style={styles.statLabel}>In Progress</Text>
-          </View>
+            <Text style={[styles.statValue, { color: '#f59e0b' }]}>{stats.pendingTasks}</Text>
+            <Text style={styles.statLabel}>Pending</Text>
+          </TouchableOpacity>
 
-          <View style={styles.statCard}>
-            <View style={[styles.statIcon, { backgroundColor: '#d1fae5' }]}>
-              <Ionicons name="checkmark-circle" size={24} color="#10b981" />
+          <TouchableOpacity 
+            style={styles.statCard}
+            onPress={() => {
+              dispatch(setFilter('in_progress'));
+              navigation.navigate('Tasks');
+            }}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.statIcon, { backgroundColor: '#dbeafe' }]}>
+              <Ionicons name="play-circle-outline" size={24} color="#3b82f6" />
             </View>
-            <Text style={styles.statValue}>{stats.completedToday}</Text>
-            <Text style={styles.statLabel}>Completed Today</Text>
-          </View>
+            <Text style={[styles.statValue, { color: '#3b82f6' }]}>{stats.inProgressTasks}</Text>
+            <Text style={styles.statLabel}>In Progress</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.statCard}
+            onPress={() => {
+              dispatch(setFilter('completed'));
+              navigation.navigate('Tasks');
+            }}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.statIcon, { backgroundColor: '#d1fae5' }]}>
+              <Ionicons name="checkmark-circle-outline" size={24} color="#10b981" />
+            </View>
+            <Text style={[styles.statValue, { color: '#10b981' }]}>{stats.completedToday}</Text>
+            <Text style={styles.statLabel}>Completed</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Menu Items */}
-        <View style={styles.menu}>
-          <Text style={styles.sectionTitle}>Quick Actions</Text>
-          {menuItems.map((item, index) => (
+        {/* My Tasks - Direct Access for Housekeeping */}
+        {user?.role === 'housekeeping_staff' ? (
+          <View style={styles.menu}>
             <TouchableOpacity
-              key={index}
-              style={styles.menuItem}
-              onPress={item.onPress}
+              style={styles.primaryTaskButton}
+              onPress={() => navigation.navigate('Tasks')}
             >
-              <View style={[styles.menuIconContainer, { backgroundColor: `${item.color}20` }]}>
-                <Ionicons name={item.icon} size={24} color={item.color} />
+              <View style={styles.primaryTaskContent}>
+                <View style={styles.primaryTaskIcon}>
+                  <Ionicons name="checkbox-outline" size={32} color="#fff" />
+                </View>
+                <View style={styles.primaryTaskInfo}>
+                  <Text style={styles.primaryTaskTitle}>My Tasks</Text>
+                  <Text style={styles.primaryTaskSubtitle}>
+                    {stats.pendingTasks} pending • {stats.inProgressTasks} in progress
+                  </Text>
+                </View>
+                {stats.pendingTasks > 0 && (
+                  <View style={styles.primaryTaskBadge}>
+                    <Text style={styles.primaryTaskBadgeText}>{stats.pendingTasks}</Text>
+                  </View>
+                )}
               </View>
-              <View style={styles.menuText}>
-                <Text style={styles.menuTitle}>{item.title}</Text>
-                <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
-              </View>
-              {item.badge > 0 && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{item.badge}</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              onPress={() => navigation.navigate('Notifications')}
+            >
+              <Ionicons name="notifications-outline" size={20} color="#2563eb" />
+              <Text style={styles.secondaryButtonText}>Notifications</Text>
+              {notificationUnreadCount > 0 && (
+                <View style={styles.secondaryBadge}>
+                  <Text style={styles.secondaryBadgeText}>{notificationUnreadCount}</Text>
                 </View>
               )}
-              <Ionicons name="chevron-forward" size={20} color="#94a3b8" />
             </TouchableOpacity>
-          ))}
-        </View>
+          </View>
+        ) : (
+          /* Menu Items for other roles */
+          <View style={styles.menu}>
+            <Text style={styles.sectionTitle}>Quick Actions</Text>
+            {menuItems.map((item, index) => (
+              <TouchableOpacity
+                key={index}
+                style={styles.menuItem}
+                onPress={item.onPress}
+              >
+                <View style={[styles.menuIconContainer, { backgroundColor: `${item.color}20` }]}>
+                  <Ionicons name={item.icon} size={24} color={item.color} />
+                </View>
+                <View style={styles.menuText}>
+                  <Text style={styles.menuTitle}>{item.title}</Text>
+                  <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+                </View>
+                {item.badge > 0 && (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{item.badge}</Text>
+                  </View>
+                )}
+                <Ionicons name="chevron-forward" size={20} color="#94a3b8" />
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -217,6 +400,61 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#e2e8f0',
   },
+  availabilitySection: {
+    padding: 16,
+    backgroundColor: '#f8fafc',
+  },
+  availabilityCard: {
+    backgroundColor: 'white',
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  availabilityContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  statusDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  availabilityInfo: {
+    flex: 1,
+  },
+  availabilityTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#1e293b',
+    marginBottom: 4,
+  },
+  availabilitySubtitle: {
+    fontSize: 14,
+    color: '#64748b',
+  },
+  toggleIndicator: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
   welcome: {
     fontSize: 16,
     color: '#64748b',
@@ -233,6 +471,32 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontWeight: '600',
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  notificationButton: {
+    padding: 8,
+    position: 'relative',
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    backgroundColor: '#ef4444',
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  notificationBadgeText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
   logoutButton: {
     padding: 8,
   },
@@ -248,10 +512,10 @@ const styles = StyleSheet.create({
     padding: 16,
     alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    shadowRadius: 4,
+    elevation: 3,
   },
   statIcon: {
     width: 48,
@@ -262,15 +526,15 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   statValue: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
-    color: '#1e293b',
     marginBottom: 4,
   },
   statLabel: {
     fontSize: 12,
     color: '#64748b',
     textAlign: 'center',
+    fontWeight: '600',
   },
   menu: {
     padding: 20,
@@ -327,6 +591,87 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: 'white',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  primaryTaskButton: {
+    backgroundColor: '#2563eb',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+    shadowColor: '#2563eb',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  primaryTaskContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  primaryTaskIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  primaryTaskInfo: {
+    flex: 1,
+  },
+  primaryTaskTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 4,
+  },
+  primaryTaskSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
+  primaryTaskBadge: {
+    backgroundColor: '#ef4444',
+    borderRadius: 20,
+    minWidth: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+  },
+  primaryTaskBadgeText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  secondaryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#eff6ff',
+    padding: 16,
+    borderRadius: 12,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  secondaryButtonText: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#2563eb',
+  },
+  secondaryBadge: {
+    backgroundColor: '#ef4444',
+    borderRadius: 12,
+    minWidth: 24,
+    height: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+  },
+  secondaryBadgeText: {
+    color: '#fff',
     fontSize: 12,
     fontWeight: 'bold',
   },

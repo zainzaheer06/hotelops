@@ -1,0 +1,240 @@
+{
+  "languageSelection": {
+    "title": "اختر لغتك",
+    "subtitle": "حدد لغتك المفضلة",
+    "continue": "متابعة",
+    "footerText": "يمكنك تغيير اللغة لاحقاً في الإعدادات"
+  },
+  "login": {
+    "title": "مرحباً بعودتك",
+    "subtitle": "قم بتسجيل الدخول للوصول إلى خدمات الفندق",
+    "email": "عنوان البريد الإلكتروني",
+    "emailPlaceholder": "أدخل بريدك الإلكتروني",
+    "password": "كلمة المرور",
+    "passwordPlaceholder": "أدخل كلمة المرور",
+    "signIn": "تسجيل الدخول",
+    "forgotPassword": "هل نسيت كلمة المرور؟",
+    "noAccount": "ليس لديك حساب؟",
+    "signUp": "إنشاء حساب",
+    "errors": {
+      "invalidEmail": "يرجى إدخال عنوان بريد إلكتروني صالح",
+      "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+      "networkError": "خطأ في الشبكة. يرجى المحاولة مرة أخرى.",
+      "serverError": "خطأ في الخادم. يرجى المحاولة لاحقاً."
+    }
+  },
+  "home": {
+    "welcome": "مرحباً",
+    "greeting": "مرحباً، {{name}}!",
+    "goodMorning": "صباح الخير",
+    "goodAfternoon": "مساء الخير",
+    "goodEvening": "مساء الخير",
+    "yourRoom": "غرفتك",
+    "roomNumber": "غرفة {{number}}",
+    "quickActions": "إجراءات سريعة",
+    "requestService": "طلب خدمة",
+    "myRequests": "طلباتي",
+    "viewServices": "عرض جميع الخدمات",
+    "settings": "الإعدادات"
+  },
+  "services": {
+    "title": "خدمات الفندق",
+    "subtitle": "كيف يمكننا مساعدتك اليوم؟",
+    "categories": {
+      "housekeeping": {
+        "title": "خدمة الغرف",
+        "description": "تنظيف الغرف والمناشف والمرافق"
+      },
+      "roomService": {
+        "title": "خدمة الطعام",
+        "description": "توصيل الطعام والمشروبات إلى غرفتك"
+      },
+      "maintenance": {
+        "title": "الصيانة",
+        "description": "المشاكل التقنية والإصلاحات"
+      },
+      "concierge": {
+        "title": "خدمة الكونسيرج",
+        "description": "التوصيات المحلية والمساعدة"
+      },
+      "restaurant": {
+        "title": "المطعم",
+        "description": "حجوزات المطعم"
+      },
+      "spa": {
+        "title": "السبا والعافية",
+        "description": "علاجات السبا والوصول إلى الصالة الرياضية"
+      },
+      "transport": {
+        "title": "النقل",
+        "description": "سيارة أجرة وحافلة وتأجير سيارات"
+      },
+      "other": {
+        "title": "خدمات أخرى",
+        "description": "طلبات إضافية"
+      }
+    }
+  },
+  "serviceTemplate": {
+    "selectItems": "اختر العناصر التي تحتاجها",
+    "additionalNotes": "ملاحظات إضافية (اختياري)",
+    "notesPlaceholder": "أي تعليمات أو تفضيلات خاصة...",
+    "selectedItems": "العناصر المحددة",
+    "quantity": "الكمية",
+    "continue": "متابعة",
+    "item": "عنصر",
+    "items": "عناصر",
+    "customRequest": "أو إنشاء طلب مخصص",
+    "selectAtLeastOne": "يرجى تحديد عنصر واحد على الأقل",
+    "more": "المزيد",
+    "itemsRequested": "العناصر المطلوبة"
+  },
+  "templates": {
+    "room_service": {
+      "water": { "name": "زجاجات مياه", "description": "مياه معبأة (500 مل)" },
+      "coffee": { "name": "قهوة وشاي", "description": "مشروبات ساخنة مع الحليب والسكر" },
+      "breakfast": { "name": "إفطار كونتيننتال", "description": "توست، بيض، عصير، وقهوة" },
+      "snacks": { "name": "وجبات خفيفة", "description": "رقائق، بسكويت، ومكسرات" },
+      "sandwich": { "name": "ساندويتش", "description": "اختيار دجاج، خضار، أو جبن" },
+      "fruits": { "name": "فواكه طازجة", "description": "طبق فواكه موسمية" }
+    },
+    "housekeeping": {
+      "towels": { "name": "مناشف إضافية", "description": "مناشف استحمام ويد" },
+      "bedsheets": { "name": "ملاءات سرير نظيفة", "description": "أغطية سرير نظيفة" },
+      "pillows": { "name": "وسائد إضافية", "description": "وسائد ناعمة" },
+      "blanket": { "name": "بطانية إضافية", "description": "بطانية دافئة" },
+      "toiletries": { "name": "أدوات النظافة", "description": "شامبو، صابون، معجون أسنان" },
+      "cleaning": { "name": "تنظيف الغرفة", "description": "خدمة تنظيف كاملة للغرفة" }
+    },
+    "maintenance": {
+      "ac": { "name": "التكييف لا يعمل", "description": "مشكلة في التكييف" },
+      "tv": { "name": "مشكلة في التلفزيون", "description": "التلفزيون لا يعمل" },
+      "wifi": { "name": "مشكلة في الواي فاي", "description": "مشكلة في الاتصال بالإنترنت" },
+      "plumbing": { "name": "مشكلة في السباكة", "description": "مشكلة في الصنبور أو الدش أو المرحاض" },
+      "electrical": { "name": "مشكلة كهربائية", "description": "الأضواء أو المقابس الكهربائية" },
+      "door": { "name": "مشكلة في الباب/القفل", "description": "الباب أو القفل لا يعمل" }
+    },
+    "concierge": {
+      "taxi": { "name": "حجز سيارة أجرة", "description": "ترتيب خدمة سيارة أجرة" },
+      "restaurant": { "name": "حجز مطعم", "description": "حجز طاولة في مطعم محلي" },
+      "tour": { "name": "جولة في المدينة", "description": "حجز جولة سياحية مع مرشد" },
+      "directions": { "name": "الاتجاهات", "description": "الحصول على اتجاهات إلى موقع" },
+      "recommendations": { "name": "توصيات محلية", "description": "أماكن للزيارة والأكل والتسوق" },
+      "tickets": { "name": "تذاكر الفعاليات", "description": "حجز تذاكر للفعاليات" }
+    },
+    "restaurant": {
+      "breakfast": { "name": "حجز إفطار", "description": "حجز طاولة للإفطار" },
+      "lunch": { "name": "حجز غداء", "description": "حجز طاولة للغداء" },
+      "dinner": { "name": "حجز عشاء", "description": "حجز طاولة للعشاء" },
+      "special": { "name": "مناسبة خاصة", "description": "احتفال بعيد ميلاد أو ذكرى سنوية" }
+    },
+    "spa": {
+      "massage": { "name": "تدليك", "description": "علاج تدليك مريح" },
+      "facial": { "name": "علاج للوجه", "description": "عناية بالبشرة للوجه" },
+      "gym": { "name": "الوصول إلى الصالة الرياضية", "description": "الوصول إلى مركز اللياقة البدنية" },
+      "pool": { "name": "الوصول إلى المسبح", "description": "الوصول إلى حمام السباحة" },
+      "sauna": { "name": "ساونا", "description": "جلسة ساونا" }
+    },
+    "transport": {
+      "airport": { "name": "نقل المطار", "description": "الاستلام أو التوصيل" },
+      "taxi": { "name": "خدمة سيارة أجرة", "description": "حجز سيارة أجرة" },
+      "rental": { "name": "تأجير سيارة", "description": "استئجار سيارة" },
+      "shuttle": { "name": "حافلة الفندق", "description": "خدمة حافلة مجانية" }
+    }
+  },
+  "createRequest": {
+    "title": "طلب خدمة جديد",
+    "serviceType": "نوع الخدمة",
+    "selectService": "اختر خدمة",
+    "requestTitle": "عنوان الطلب",
+    "titlePlaceholder": "وصف مختصر",
+    "description": "الوصف",
+    "descriptionPlaceholder": "يرجى تقديم تفاصيل حول طلبك",
+    "specialInstructions": "تعليمات خاصة",
+    "instructionsPlaceholder": "أي ملاحظات أو تفضيلات خاصة",
+    "urgency": "الأولوية",
+    "normal": "عادي",
+    "urgent": "عاجل",
+    "submitRequest": "إرسال الطلب",
+    "submitting": "جاري الإرسال...",
+    "success": "تم إرسال الطلب بنجاح!",
+    "error": "فشل إرسال الطلب. يرجى المحاولة مرة أخرى."
+  },
+  "requests": {
+    "title": "طلباتي",
+    "noRequests": "لا توجد طلبات حتى الآن",
+    "noRequestsDesc": "ستظهر طلبات الخدمة الخاصة بك هنا",
+    "status": {
+      "pending": "قيد الانتظار",
+      "acknowledged": "تم الاستلام",
+      "in_progress": "قيد التنفيذ",
+      "completed": "مكتمل",
+      "cancelled": "ملغى"
+    },
+    "requestNumber": "طلب #{{number}}",
+    "createdAt": "تم الإنشاء {{date}}",
+    "viewDetails": "عرض التفاصيل"
+  },
+  "requestDetail": {
+    "title": "تفاصيل الطلب",
+    "requestNumber": "رقم الطلب",
+    "status": "الحالة",
+    "type": "نوع الخدمة",
+    "room": "الغرفة",
+    "createdAt": "تاريخ الإنشاء",
+    "description": "الوصف",
+    "specialInstructions": "تعليمات خاصة",
+    "assignedTo": "مسند إلى",
+    "staffNotes": "ملاحظات الموظفين",
+    "noNotes": "لا توجد ملاحظات بعد",
+    "rating": "تقييم الخدمة",
+    "feedback": "التعليقات",
+    "submitFeedback": "إرسال التعليقات",
+    "thankYou": "شكراً لتعليقاتك!"
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "language": "اللغة",
+    "changeLanguage": "تغيير اللغة",
+    "currentLanguage": "اللغة الحالية",
+    "profile": "الملف الشخصي",
+    "notifications": "الإشعارات",
+    "about": "حول",
+    "logout": "تسجيل الخروج",
+    "logoutConfirm": "هل أنت متأكد من تسجيل الخروج؟",
+    "cancel": "إلغاء",
+    "confirm": "تأكيد"
+  },
+  "common": {
+    "loading": "جاري التحميل...",
+    "error": "خطأ",
+    "success": "نجح",
+    "retry": "إعادة المحاولة",
+    "close": "إغلاق",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "back": "رجوع",
+    "next": "التالي",
+    "done": "تم",
+    "ok": "موافق",
+    "yes": "نعم",
+    "no": "لا"
+  },
+  "notifications": {
+    "newRequest": "تم إنشاء طلب خدمة جديد",
+    "requestUpdated": "تم تحديث طلبك",
+    "requestCompleted": "تم إكمال طلبك",
+    "staffAssigned": "تم تعيين موظف لطلبك",
+    "noNotifications": "لا توجد إشعارات",
+    "noNotificationsDesc": "ستظهر الإشعارات هنا"
+  },
+  "errors": {
+    "networkError": "خطأ في الشبكة. يرجى التحقق من اتصالك.",
+    "serverError": "خطأ في الخادم. يرجى المحاولة لاحقاً.",
+    "unauthorized": "انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.",
+    "notFound": "المورد غير موجود.",
+    "validationError": "يرجى التحقق من إدخالك والمحاولة مرة أخرى."
+  }
+}

@@ -1,0 +1,275 @@
+{
+  "languageSelection": {
+    "title": "Выберите язык",
+    "subtitle": "Выберите предпочитаемый язык",
+    "continue": "Продолжить",
+    "footerText": "Вы можете изменить язык позже в настройках"
+  },
+  "login": {
+    "title": "Добро пожаловать",
+    "subtitle": "Войдите для доступа к услугам отеля",
+    "email": "Электронная почта",
+    "emailPlaceholder": "Введите email",
+    "password": "Пароль",
+    "passwordPlaceholder": "Введите пароль",
+    "signIn": "Войти",
+    "forgotPassword": "Забыли пароль?",
+    "noAccount": "Нет аккаунта?",
+    "signUp": "Регистрация",
+    "errors": {
+      "invalidEmail": "Введите корректный email",
+      "invalidCredentials": "Неверный email или пароль",
+      "networkError": "Ошибка сети. Попробуйте снова.",
+      "serverError": "Ошибка сервера. Попробуйте позже."
+    }
+  },
+  "home": {
+    "welcome": "Добро пожаловать",
+    "greeting": "Здравствуйте, {{name}}!",
+    "roomNumber": "Номер {{number}}",
+    "quickActions": "Быстрые действия",
+    "requestService": "Запросить услугу",
+    "myRequests": "Мои запросы",
+    "viewServices": "Все услуги",
+    "settings": "Настройки"
+  },
+  "services": {
+    "title": "Услуги отеля",
+    "subtitle": "Чем мы можем помочь?",
+    "categories": {
+      "housekeeping": {
+        "title": "Уборка",
+        "description": "Уборка номера, полотенца, удобства"
+      },
+      "roomService": {
+        "title": "Обслуживание в номере",
+        "description": "Доставка еды и напитков"
+      },
+      "maintenance": {
+        "title": "Техническое обслуживание",
+        "description": "Технические проблемы и ремонт"
+      },
+      "concierge": {
+        "title": "Консьерж",
+        "description": "Местные рекомендации и помощь"
+      },
+      "restaurant": {
+        "title": "Ресторан",
+        "description": "Бронирование ресторана"
+      },
+      "spa": {
+        "title": "Спа и велнес",
+        "description": "Спа-процедуры и тренажерный зал"
+      },
+      "transport": {
+        "title": "Транспорт",
+        "description": "Такси, трансфер, аренда авто"
+      },
+      "other": {
+        "title": "Другие услуги",
+        "description": "Дополнительные запросы"
+      }
+    }
+  },
+  "serviceTemplate": {
+    "selectItems": "Выберите необходимые предметы",
+    "additionalNotes": "Дополнительные примечания (Необязательно)",
+    "notesPlaceholder": "Особые указания или пожелания...",
+    "selectedItems": "Выбранные предметы",
+    "quantity": "Количество",
+    "continue": "Продолжить",
+    "item": "предмет",
+    "items": "предметов",
+    "customRequest": "Или создать индивидуальный запрос",
+    "selectAtLeastOne": "Пожалуйста, выберите хотя бы один предмет",
+    "more": "еще",
+    "itemsRequested": "Запрошенные предметы"
+  },
+  "templates": {
+    "room_service": {
+      "water": { "name": "Бутылки с водой", "description": "Бутилированная вода (500мл)" },
+      "coffee": { "name": "Кофе и чай", "description": "Горячие напитки с молоком и сахаром" },
+      "breakfast": { "name": "Континентальный завтрак", "description": "Тосты, яйца, сок и кофе" },
+      "snacks": { "name": "Закуски", "description": "Чипсы, печенье и орехи" },
+      "sandwich": { "name": "Сэндвич", "description": "Выбор курицы, овощей или сыра" },
+      "fruits": { "name": "Свежие фрукты", "description": "Сезонное фруктовое ассорти" }
+    },
+    "housekeeping": {
+      "towels": { "name": "Дополнительные полотенца", "description": "Банные и ручные полотенца" },
+      "bedsheets": { "name": "Чистые простыни", "description": "Чистое постельное белье" },
+      "pillows": { "name": "Дополнительные подушки", "description": "Мягкие подушки" },
+      "blanket": { "name": "Дополнительное одеяло", "description": "Теплое одеяло" },
+      "toiletries": { "name": "Туалетные принадлежности", "description": "Шампунь, мыло, зубная паста" },
+      "cleaning": { "name": "Уборка номера", "description": "Полная уборка номера" }
+    },
+    "maintenance": {
+      "ac": { "name": "Кондиционер не работает", "description": "Проблема с кондиционером" },
+      "tv": { "name": "Проблема с ТВ", "description": "Телевизор не работает" },
+      "wifi": { "name": "Проблема с WiFi", "description": "Проблема с подключением к интернету" },
+      "plumbing": { "name": "Проблема с сантехникой", "description": "Проблема с краном, душем или туалетом" },
+      "electrical": { "name": "Электрическая проблема", "description": "Свет или розетки" },
+      "door": { "name": "Проблема с дверью/замком", "description": "Дверь или замок не работает" }
+    },
+    "concierge": {
+      "taxi": { "name": "Заказать такси", "description": "Организовать службу такси" },
+      "restaurant": { "name": "Бронирование ресторана", "description": "Забронировать столик в местном ресторане" },
+      "tour": { "name": "Экскурсия по городу", "description": "Бронирование экскурсии с гидом" },
+      "directions": { "name": "Направления", "description": "Получить направления к месту" },
+      "recommendations": { "name": "Местные рекомендации", "description": "Места для посещения, еды, покупок" },
+      "tickets": { "name": "Билеты на мероприятия", "description": "Забронировать билеты на мероприятия" }
+    },
+    "restaurant": {
+      "breakfast": { "name": "Бронирование завтрака", "description": "Забронировать столик на завтрак" },
+      "lunch": { "name": "Бронирование обеда", "description": "Забронировать столик на обед" },
+      "dinner": { "name": "Бронирование ужина", "description": "Забронировать столик на ужин" },
+      "special": { "name": "Особый случай", "description": "Празднование дня рождения или годовщины" }
+    },
+    "spa": {
+      "massage": { "name": "Массаж", "description": "Расслабляющая массажная терапия" },
+      "facial": { "name": "Уход за лицом", "description": "Уход за кожей лица" },
+      "gym": { "name": "Доступ в тренажерный зал", "description": "Доступ в фитнес-центр" },
+      "pool": { "name": "Доступ к бассейну", "description": "Доступ к бассейну" },
+      "sauna": { "name": "Сауна", "description": "Сеанс сауны" }
+    },
+    "transport": {
+      "airport": { "name": "Трансфер в аэропорт", "description": "Встреча или доставка" },
+      "taxi": { "name": "Служба такси", "description": "Заказать такси" },
+      "rental": { "name": "Аренда автомобиля", "description": "Арендовать автомобиль" },
+      "shuttle": { "name": "Отельный шаттл", "description": "Бесплатный шаттл" }
+    }
+  },
+  "serviceTemplates": {
+    "housekeeping": {
+      "title": "Услуги уборки",
+      "items": {
+        "extraTowels": "Дополнительные полотенца",
+        "extraBedSheets": "Дополнительное постельное белье",
+        "extraPillows": "Дополнительные подушки",
+        "toiletries": "Туалетные принадлежности",
+        "roomCleaning": "Уборка номера",
+        "makeupRoom": "Приведение номера в порядок",
+        "turndownService": "Вечерняя уборка",
+        "laundryService": "Услуги прачечной"
+      }
+    },
+    "roomService": {
+      "title": "Обслуживание в номере",
+      "items": {
+        "breakfast": "Завтрак",
+        "lunch": "Обед",
+        "dinner": "Ужин",
+        "snacks": "Закуски",
+        "beverages": "Напитки",
+        "coffee": "Кофе/Чай",
+        "water": "Бутилированная вода",
+        "iceBucket": "Ведерко со льдом"
+      }
+    },
+    "maintenance": {
+      "title": "Техническое обслуживание",
+      "items": {
+        "acNotWorking": "Проблема с кондиционером",
+        "tvNotWorking": "Телевизор не работает",
+        "lightBulb": "Замена лампочки",
+        "plumbing": "Проблема с сантехникой",
+        "electrical": "Электрическая проблема",
+        "heating": "Проблема с отоплением",
+        "wifi": "Проблема с WiFi",
+        "safe": "Проблема с сейфом"
+      }
+    }
+  },
+  "createRequest": {
+    "title": "Новый запрос",
+    "serviceType": "Тип услуги",
+    "selectService": "Выберите услугу",
+    "requestTitle": "Название запроса",
+    "titlePlaceholder": "Краткое описание",
+    "description": "Описание",
+    "descriptionPlaceholder": "Опишите ваш запрос подробно",
+    "specialInstructions": "Особые указания",
+    "instructionsPlaceholder": "Особые пожелания или примечания",
+    "urgency": "Срочность",
+    "normal": "Обычная",
+    "urgent": "Срочно",
+    "submitRequest": "Отправить запрос",
+    "submitting": "Отправка...",
+    "success": "Запрос успешно отправлен!",
+    "error": "Не удалось отправить запрос. Попробуйте снова."
+  },
+  "requests": {
+    "title": "Мои запросы",
+    "noRequests": "Пока нет запросов",
+    "noRequestsDesc": "Ваши запросы появятся здесь",
+    "status": {
+      "pending": "Ожидание",
+      "acknowledged": "Принято",
+      "in_progress": "В процессе",
+      "completed": "Выполнено",
+      "cancelled": "Отменено"
+    },
+    "requestNumber": "Запрос #{{number}}",
+    "createdAt": "Создан {{date}}",
+    "viewDetails": "Подробнее"
+  },
+  "requestDetail": {
+    "title": "Детали запроса",
+    "requestNumber": "Номер запроса",
+    "status": "Статус",
+    "type": "Тип услуги",
+    "room": "Номер",
+    "createdAt": "Создан",
+    "description": "Описание",
+    "specialInstructions": "Особые указания",
+    "assignedTo": "Назначено",
+    "staffNotes": "Заметки персонала",
+    "noNotes": "Пока нет заметок",
+    "rating": "Оценить услугу",
+    "feedback": "Отзыв",
+    "submitFeedback": "Отправить отзыв",
+    "thankYou": "Спасибо за ваш отзыв!"
+  },
+  "settings": {
+    "title": "Настройки",
+    "language": "Язык",
+    "changeLanguage": "Изменить язык",
+    "currentLanguage": "Текущий язык",
+    "profile": "Профиль",
+    "notifications": "Уведомления",
+    "about": "О приложении",
+    "logout": "Выйти",
+    "logoutConfirm": "Вы уверены, что хотите выйти?",
+    "cancel": "Отмена",
+    "confirm": "Подтвердить"
+  },
+  "common": {
+    "loading": "Загрузка...",
+    "error": "Ошибка",
+    "success": "Успешно",
+    "retry": "Повторить",
+    "close": "Закрыть",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "delete": "Удалить",
+    "edit": "Редактировать",
+    "back": "Назад",
+    "next": "Далее",
+    "done": "Готово",
+    "ok": "ОК",
+    "yes": "Да",
+    "no": "Нет"
+  },
+  "notifications": {
+    "newRequest": "Создан новый запрос",
+    "requestUpdated": "Ваш запрос обновлен",
+    "requestCompleted": "Ваш запрос выполнен",
+    "staffAssigned": "Персонал назначен на ваш запрос"
+  },
+  "errors": {
+    "networkError": "Ошибка сети. Проверьте подключение.",
+    "serverError": "Ошибка сервера. Попробуйте позже.",
+    "unauthorized": "Сессия истекла. Войдите снова.",
+    "notFound": "Ресурс не найден.",
+    "validationError": "Проверьте введенные данные и попробуйте снова."
+  }
+}

@@ -28,11 +28,14 @@ export default function TasksScreen({ navigation }) {
 
   const loadTasks = async () => {
     try {
+      console.log('📋 Loading tasks with filter:', filter);
       const statusFilter = filter === 'all' ? null : filter;
       const data = await apiService.getTasks(statusFilter);
+      console.log('📋 Tasks loaded:', data.tasks?.length || 0, 'tasks');
+      console.log('📋 Tasks data:', JSON.stringify(data.tasks, null, 2));
       dispatch(setTasks(data.tasks || []));
     } catch (error) {
-      console.error('Error loading tasks:', error);
+      console.error('❌ Error loading tasks:', error);
       Toast.show({
         type: 'error',
         text1: 'Error',
@@ -49,6 +52,8 @@ export default function TasksScreen({ navigation }) {
 
   const filteredTasks = filter === 'all' 
     ? tasks 
+    : filter === 'pending'
+    ? tasks.filter(task => task.status === 'pending' || task.status === 'acknowledged')
     : tasks.filter(task => task.status === filter);
 
   const filters = [
@@ -58,78 +63,146 @@ export default function TasksScreen({ navigation }) {
     { label: 'Completed', value: 'completed' },
   ];
 
+  const getTimeAgo = (dateString) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMins / 60);
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString();
+  };
+
   const renderTask = ({ item }) => {
     const taskType = TASK_TYPES[item.type] || TASK_TYPES.other;
     const statusColor = TASK_STATUS_COLORS[item.status] || '#64748b';
+    const isUrgent = item.priority === 'urgent' || item.priority === 'high';
+    const isPending = item.status === 'pending' || item.status === 'acknowledged';
+    const isInProgress = item.status === 'in_progress';
 
     return (
       <TouchableOpacity
-        style={styles.taskCard}
+        style={[
+          styles.taskCard,
+          isUrgent && styles.urgentTaskCard,
+          isPending && styles.pendingTaskCard,
+        ]}
         onPress={() => navigation.navigate('TaskDetail', { taskId: item.id })}
+        activeOpacity={0.7}
       >
-        <View style={styles.taskHeader}>
-          <View style={[styles.taskIcon, { backgroundColor: `${statusColor}20` }]}>
-            <Ionicons name={taskType.icon} size={20} color={statusColor} />
+        {/* Priority Indicator */}
+        {isUrgent && (
+          <View style={styles.urgentIndicator}>
+            <Ionicons name="alert-circle" size={16} color="#fff" />
           </View>
-          <View style={styles.taskInfo}>
-            <Text style={styles.taskTitle}>{item.title}</Text>
-            <Text style={styles.taskSubtitle}>
-              {item.room ? `Room ${item.room.number}` : 'No room assigned'}
-            </Text>
-          </View>
-          <View style={[styles.statusBadge, { backgroundColor: `${statusColor}20`, borderColor: statusColor }]}>
-            <Text style={[styles.statusText, { color: statusColor }]}>
-              {TASK_STATUS_LABELS[item.status]}
-            </Text>
-          </View>
-        </View>
-
-        {item.description && (
-          <Text style={styles.taskDescription} numberOfLines={2}>
-            {item.description}
-          </Text>
         )}
 
-        <View style={styles.taskFooter}>
-          <View style={styles.taskMeta}>
-            <Ionicons name="time-outline" size={14} color="#64748b" />
-            <Text style={styles.taskMetaText}>{formatDate(item.created_at)}</Text>
+        <View style={styles.taskContent}>
+          {/* Left Side - Icon */}
+          <View style={[styles.taskIconContainer, { backgroundColor: `${statusColor}15` }]}>
+            <Ionicons name={taskType.icon} size={28} color={statusColor} />
           </View>
-          {item.due_date && (
-            <View style={styles.taskMeta}>
-              <Ionicons name="calendar-outline" size={14} color="#64748b" />
-              <Text style={styles.taskMetaText}>Due: {formatDate(item.due_date)}</Text>
+
+          {/* Middle - Info */}
+          <View style={styles.taskInfo}>
+            <View style={styles.taskTitleRow}>
+              <Text style={styles.taskTitle} numberOfLines={1}>
+                {item.title}
+              </Text>
             </View>
-          )}
+
+            <View style={styles.taskMetaRow}>
+              <View style={styles.roomBadge}>
+                <Ionicons name="location" size={12} color="#2563eb" />
+                <Text style={styles.roomText}>
+                  {item.room ? `Room ${item.room.number}` : 'No room'}
+                </Text>
+              </View>
+              <Text style={styles.timeDot}>•</Text>
+              <Text style={styles.timeText}>{getTimeAgo(item.created_at)}</Text>
+            </View>
+
+            {item.description && (
+              <Text style={styles.taskDescription} numberOfLines={1}>
+                {item.description}
+              </Text>
+            )}
+
+            {item.scheduled_time && (
+              <View style={styles.scheduledBadge}>
+                <Ionicons name="time" size={12} color="#6366f1" />
+                <Text style={styles.scheduledText}>
+                  Scheduled: {new Date(item.scheduled_time).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Right Side - Status */}
+          <View style={styles.taskRight}>
+            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+            <Ionicons name="chevron-forward" size={20} color="#cbd5e1" />
+          </View>
         </View>
       </TouchableOpacity>
     );
   };
 
+  const pendingCount = tasks.filter(t => t.status === 'pending' || t.status === 'acknowledged').length;
+  const inProgressCount = tasks.filter(t => t.status === 'in_progress').length;
+  const completedCount = tasks.filter(t => t.status === 'completed').length;
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Filter Tabs */}
       <View style={styles.filterContainer}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {filters.map((f) => (
-            <TouchableOpacity
-              key={f.value}
-              style={[
-                styles.filterTab,
-                filter === f.value && styles.filterTabActive,
-              ]}
-              onPress={() => dispatch(setFilter(f.value))}
-            >
-              <Text
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
+          {filters.map((f) => {
+            const count = f.value === 'all' ? tasks.length :
+                         f.value === 'pending' ? pendingCount :
+                         f.value === 'in_progress' ? inProgressCount :
+                         completedCount;
+            return (
+              <TouchableOpacity
+                key={f.value}
                 style={[
-                  styles.filterText,
-                  filter === f.value && styles.filterTextActive,
+                  styles.filterTab,
+                  filter === f.value && styles.filterTabActive,
                 ]}
+                onPress={() => dispatch(setFilter(f.value))}
               >
-                {f.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  style={[
+                    styles.filterText,
+                    filter === f.value && styles.filterTextActive,
+                  ]}
+                >
+                  {f.label}
+                </Text>
+                {count > 0 && (
+                  <View style={[
+                    styles.filterBadge,
+                    filter === f.value && styles.filterBadgeActive,
+                  ]}>
+                    <Text style={[
+                      styles.filterBadgeText,
+                      filter === f.value && styles.filterBadgeTextActive,
+                    ]}>
+                      {count}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       </View>
 
@@ -169,11 +242,18 @@ const styles = StyleSheet.create({
     borderBottomColor: '#e2e8f0',
     paddingVertical: 12,
   },
+  filterScroll: {
+    paddingHorizontal: 12,
+  },
   filterTab: {
-    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
     paddingVertical: 8,
     marginHorizontal: 4,
     borderRadius: 20,
+    gap: 6,
+    backgroundColor: '#f1f5f9',
   },
   filterTabActive: {
     backgroundColor: '#2563eb',
@@ -186,74 +266,143 @@ const styles = StyleSheet.create({
   filterTextActive: {
     color: 'white',
   },
+  filterBadge: {
+    backgroundColor: '#e2e8f0',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    minWidth: 24,
+    alignItems: 'center',
+  },
+  filterBadgeActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  filterBadgeText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#475569',
+  },
+  filterBadgeTextActive: {
+    color: 'white',
+  },
   list: {
     padding: 16,
   },
   taskCard: {
     backgroundColor: 'white',
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 16,
     marginBottom: 12,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+    overflow: 'hidden',
   },
-  taskHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
+  urgentTaskCard: {
+    borderWidth: 2,
+    borderColor: '#ef4444',
   },
-  taskIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
+  pendingTaskCard: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#f59e0b',
   },
-  taskInfo: {
-    flex: 1,
-  },
-  taskTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#1e293b',
-  },
-  taskSubtitle: {
-    fontSize: 14,
-    color: '#64748b',
-    marginTop: 2,
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  taskDescription: {
-    fontSize: 14,
-    color: '#64748b',
-    lineHeight: 20,
-    marginBottom: 12,
-  },
-  taskFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  taskMeta: {
+  urgentIndicator: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    backgroundColor: '#ef4444',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderBottomLeftRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    zIndex: 1,
   },
-  taskMetaText: {
+  taskContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    gap: 12,
+  },
+  taskIconContainer: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  taskInfo: {
+    flex: 1,
+    gap: 6,
+  },
+  taskTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  taskTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#1e293b',
+    flex: 1,
+  },
+  taskMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  roomBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#eff6ff',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    gap: 4,
+  },
+  roomText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2563eb',
+  },
+  timeDot: {
+    fontSize: 12,
+    color: '#cbd5e1',
+  },
+  timeText: {
     fontSize: 12,
     color: '#64748b',
+    fontWeight: '500',
+  },
+  taskDescription: {
+    fontSize: 13,
+    color: '#64748b',
+    lineHeight: 18,
+  },
+  scheduledBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f0f9ff',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    gap: 4,
+    alignSelf: 'flex-start',
+  },
+  scheduledText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#6366f1',
+  },
+  taskRight: {
+    alignItems: 'center',
+    gap: 8,
+  },
+  statusDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
   },
   emptyContainer: {
     alignItems: 'center',

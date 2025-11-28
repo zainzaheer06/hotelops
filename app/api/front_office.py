@@ -519,6 +519,11 @@ def process_check_out():
         # Update guest check-out
         current_guest.check_out_date = datetime.now()
         
+        # Deactivate guest user account
+        if current_guest.user:
+            current_guest.user.is_active = False
+            current_app.logger.info(f"Deactivated guest account: {current_guest.user.email}")
+        
         # Update room status to vacant dirty (needs cleaning)
         room.status = RoomStatus.VACANT_DIRTY
         
@@ -683,20 +688,33 @@ def process_full_checkin():
                 guest_user = guest_record.user
         
         if not guest_user:
-            # Create new user and guest
-            guest_user = User(
-                first_name=data['first_name'],
-                last_name=data['last_name'],
-                email=data['email'],
-                phone=data.get('phone'),
-                role=UserRole.GUEST,
-                property_id=user.property_id,
-                is_active=True
-            )
+            # Check if user with this email already exists
+            existing_user = User.query.filter_by(email=data['email']).first()
             
-            # Set a temporary password for the guest
-            guest_user.set_password('guest123')  # You might want to generate this
-            db.session.add(guest_user)
+            if existing_user and existing_user.role == UserRole.GUEST:
+                # Reactivate existing guest account
+                guest_user = existing_user
+                guest_user.is_active = True
+                guest_user.first_name = data['first_name']
+                guest_user.last_name = data['last_name']
+                guest_user.phone = data.get('phone')
+                guest_user.property_id = user.property_id
+            else:
+                # Create new user and guest
+                guest_user = User(
+                    first_name=data['first_name'],
+                    last_name=data['last_name'],
+                    email=data['email'],
+                    phone=data.get('phone'),
+                    role=UserRole.GUEST,
+                    property_id=user.property_id,
+                    is_active=True
+                )
+                
+                # Set password as email (guest can login immediately with their email)
+                guest_user.set_password(data['email'])
+                db.session.add(guest_user)
+            
             db.session.flush()  # Get the user ID
             
             # Create guest record
@@ -1097,10 +1115,12 @@ def get_staff_members():
                 else:
                     department = 'Other'
                 
+                staff_dict = staff.to_dict()
                 staff_info = {
                     'user_id': staff.id,
-                    'user': staff.to_dict(),
-                    'department': department
+                    'user': staff_dict,
+                    'department': department,
+                    'is_available': staff.is_available if hasattr(staff, 'is_available') else True
                 }
                 staff_data.append(staff_info)
                 
@@ -1202,6 +1222,28 @@ def assign_guest_request(request_id):
             # Also emit to the specific staff member's room
             socketio.emit('new_task', task_data, room=f'user_{assigned_staff.id}')
             
+            # Notify the guest that their request has been assigned
+            if guest_request.guest and guest_request.guest.user_id:
+                time_info = ''
+                if guest_request.requested_for:
+                    time_info = f' for {guest_request.requested_for.strftime("%B %d at %I:%M %p")}'
+                
+                # Format service type nicely (room_service -> Room Service)
+                service_type = guest_request.type.value.replace('_', ' ').title()
+                
+                guest_notification = {
+                    'request_id': request_id,
+                    'request_number': guest_request.request_number,
+                    'status': 'assigned',
+                    'title': f'{service_type} Request Assigned',
+                    'message': f'Your request has been assigned to our staff{time_info}',
+                    'type': 'status',
+                    'timestamp': datetime.now().isoformat(),
+                    'scheduled_time': guest_request.requested_for.isoformat() if guest_request.requested_for else None
+                }
+                # Only emit once to avoid duplicates
+                socketio.emit('request_status_changed', guest_notification, room=f'user_{guest_request.guest.user_id}')
+            
             print(f"✅ Emitted task assignment to user_{assigned_staff.id} and property_{user.property_id}")
         except Exception as e:
             current_app.logger.warning(f"Could not emit socket event: {str(e)}")
@@ -1269,14 +1311,57 @@ def update_guest_request_status(request_id):
         
         db.session.commit()
         
-        # Emit socket event
+        # Emit socket events
         try:
+            # Emit to property room
             socketio.emit('request_status_updated', {
                 'request_id': request_id,
                 'old_status': old_status.value,
                 'new_status': new_status,
                 'updated_by': f"{user.first_name} {user.last_name}"
             }, room=f'property_{user.property_id}')
+            
+            # Emit to guest-specific room with enhanced notification
+            if guest_request.guest and guest_request.guest.user_id:
+                # Create status-specific messages
+                status_messages = {
+                    'acknowledged': 'Your request has been received and acknowledged',
+                    'in_progress': 'Your request is being processed',
+                    'completed': 'Your request has been completed',
+                    'assigned': 'Your request has been assigned to our staff'
+                }
+                
+                # Add time information for bookings
+                time_info = ''
+                if guest_request.requested_for and new_status in ['acknowledged', 'assigned']:
+                    scheduled_time = guest_request.requested_for
+                    time_info = f' for {scheduled_time.strftime("%B %d at %I:%M %p")}'
+                elif new_status == 'in_progress' and guest_request.type.value in ['TAXI', 'SPA', 'RESTAURANT']:
+                    time_info = ' - Estimated arrival: 30 minutes'
+                elif new_status == 'completed' and guest_request.requested_for:
+                    time_info = f' - Confirmed for {guest_request.requested_for.strftime("%I:%M %p")}'
+                
+                message = status_messages.get(new_status, f'Status updated to {new_status.replace("_", " ")}')
+                message += time_info
+                
+                # Format service type nicely
+                service_type = guest_request.type.value.replace('_', ' ').title()
+                
+                notification_data = {
+                    'request_id': request_id,
+                    'request_number': guest_request.request_number,
+                    'status': new_status,
+                    'title': f'{service_type} Request Update',
+                    'message': message,
+                    'type': 'status',
+                    'timestamp': now.isoformat(),
+                    'scheduled_time': guest_request.requested_for.isoformat() if guest_request.requested_for else None
+                }
+                # Only emit once to avoid duplicates
+                socketio.emit('request_status_changed', notification_data, room=f'user_{guest_request.guest.user_id}')
+                
+                print(f"✅ Sent notification to user_{guest_request.guest.user_id}: {message}")
+                
         except Exception as e:
             current_app.logger.warning(f"Could not emit socket event: {str(e)}")
         

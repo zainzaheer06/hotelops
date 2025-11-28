@@ -2,7 +2,7 @@ from flask import request, jsonify, current_app, session
 from app import db
 from app.models.user import User, UserRole
 from app.models.guest_request import GuestRequest, RequestStatus
-from app.models.room import Room
+from app.models.room import Room, RoomStatus
 from app.api import bp
 from datetime import datetime, date
 
@@ -136,10 +136,12 @@ def get_staff_requests():
                 req_dict['guest'] = req.guest.to_dict() if req.guest else {}
                 req_dict['room'] = req.room.to_dict() if req.room else {}
                 if req.assigned_to:
-                    req_dict['assigned_to'] = {
-                        'id': req.assigned_to.id,
-                        'name': f"{req.assigned_to.first_name} {req.assigned_to.last_name}"
-                    }
+                    assigned_user = User.query.get(req.assigned_to)
+                    if assigned_user:
+                        req_dict['assigned_to'] = {
+                            'id': assigned_user.id,
+                            'name': f"{assigned_user.first_name} {assigned_user.last_name}"
+                        }
                 requests_data.append(req_dict)
             except Exception as e:
                 current_app.logger.error(f"Error processing request {req.id}: {str(e)}")
@@ -191,11 +193,17 @@ def get_staff_stats():
         # Count tasks (assigned requests)
         my_tasks = GuestRequest.query.filter_by(assigned_to=user.id)
         
-        pending_tasks = my_tasks.filter(GuestRequest.status == RequestStatus.PENDING).count()
+        # Pending includes both PENDING and ACKNOWLEDGED status
+        pending_tasks = my_tasks.filter(
+            (GuestRequest.status == RequestStatus.PENDING) | 
+            (GuestRequest.status == RequestStatus.ACKNOWLEDGED)
+        ).count()
+        
         in_progress_tasks = my_tasks.filter(GuestRequest.status == RequestStatus.IN_PROGRESS).count()
+        
         completed_today = my_tasks.filter(
             GuestRequest.status == RequestStatus.COMPLETED,
-            db.func.date(GuestRequest.created_at) == today
+            db.func.date(GuestRequest.updated_at) == today
         ).count()
         
         stats = {
@@ -234,10 +242,12 @@ def get_staff_request_detail(request_id):
         request_data['guest'] = request_obj.guest.to_dict() if request_obj.guest else {}
         request_data['room'] = request_obj.room.to_dict() if request_obj.room else {}
         if request_obj.assigned_to:
-            request_data['assigned_to'] = {
-                'id': request_obj.assigned_to.id,
-                'name': f"{request_obj.assigned_to.first_name} {request_obj.assigned_to.last_name}"
-            }
+            assigned_user = User.query.get(request_obj.assigned_to)
+            if assigned_user:
+                request_data['assigned_to'] = {
+                    'id': assigned_user.id,
+                    'name': f"{assigned_user.first_name} {assigned_user.last_name}"
+                }
         
         return jsonify({'request': request_data}), 200
         
@@ -462,19 +472,45 @@ def complete_task(task_id):
         
         # Emit socket events
         from app import socketio
-        socketio.emit('task_updated', {
+        from datetime import datetime
+        
+        # Prepare notification data
+        task_title = request_obj.title or 'Task'
+        room_number = request_obj.room.number if request_obj.room else 'N/A'
+        staff_name = f"{user.first_name} {user.last_name}"
+        
+        # Notify property/front desk
+        task_data = {
             'task_id': task_id,
             'status': 'completed',
-            'staff_name': f"{user.first_name} {user.last_name}"
-        }, room=f'property_{user.property_id}')
+            'staff_name': staff_name,
+            'room_number': room_number,
+            'title': task_title,
+            'type': request_obj.type.value if hasattr(request_obj.type, 'value') else str(request_obj.type),
+            'completed_at': datetime.utcnow().isoformat()
+        }
         
-        # Notify guest
-        socketio.emit('request_completed', {
+        socketio.emit('task_updated', task_data, room=f'property_{user.property_id}')
+        
+        print(f"✅ Task completed notification sent: {task_title} by {staff_name} (Room {room_number})")
+        
+        # Notify guest with status change
+        # Format service type nicely (room_service -> Room Service)
+        service_type = request_obj.type.value.replace('_', ' ').title() if hasattr(request_obj.type, 'value') else str(request_obj.type).replace('_', ' ').title()
+        
+        guest_notification = {
             'request_id': task_id,
             'status': 'completed',
-            'message': 'Your request has been completed!',
-            'title': request_obj.title
-        }, room=f'user_{request_obj.guest.user_id}')
+            'title': f'{service_type} Request Completed',
+            'message': f'Your {task_title} request has been completed by our staff',
+            'type': 'status',
+            'timestamp': datetime.utcnow().isoformat()
+        }
+        guest_user_id = request_obj.guest.user_id
+        socketio.emit('request_status_changed', guest_notification, room=f'user_{guest_user_id}')
+        
+        print(f"✅ Guest notification sent to room: user_{guest_user_id}")
+        print(f"✅ Notification data: {guest_notification}")
         
         return jsonify({
             'message': 'Task completed',
@@ -523,11 +559,25 @@ def update_task_status(task_id):
         
         # Emit socket events
         from app import socketio
-        socketio.emit('task_updated', {
+        from datetime import datetime
+        
+        task_title = request_obj.title or 'Task'
+        room_number = request_obj.room.number if request_obj.room else 'N/A'
+        staff_name = f"{user.first_name} {user.last_name}"
+        
+        task_data = {
             'task_id': task_id,
             'status': new_status,
-            'staff_name': f"{user.first_name} {user.last_name}"
-        }, room=f'property_{user.property_id}')
+            'staff_name': staff_name,
+            'room_number': room_number,
+            'title': task_title,
+            'type': request_obj.type.value if hasattr(request_obj.type, 'value') else str(request_obj.type),
+            'updated_at': datetime.utcnow().isoformat()
+        }
+        
+        socketio.emit('task_updated', task_data, room=f'property_{user.property_id}')
+        
+        print(f"✅ Task status updated: {task_title} -> {new_status} by {staff_name} (Room {room_number})")
         
         # Notify guest
         status_messages = {
@@ -554,15 +604,349 @@ def update_task_status(task_id):
 
 @bp.route('/staff/profile', methods=['GET'])
 def get_staff_profile():
-    """Get staff profile"""
+    """Get staff profile with availability status"""
     try:
         user = get_authenticated_user()
         
         if not user:
             return jsonify({'error': 'Authentication required'}), 401
         
-        return jsonify(user.to_dict()), 200
+        profile = user.to_dict()
+        profile['is_available'] = getattr(user, 'is_available', True)
+        
+        return jsonify(profile), 200
         
     except Exception as e:
         current_app.logger.error(f"Get staff profile error: {str(e)}")
         return jsonify({'error': 'Failed to fetch profile'}), 500
+
+@bp.route('/staff/manager/stats', methods=['GET'])
+def get_manager_stats():
+    """Get manager dashboard statistics"""
+    try:
+        user = get_authenticated_user()
+        
+        if not user or user.role != UserRole.MANAGER:
+            return jsonify({'error': 'Access denied'}), 403
+        
+        property_id = user.property_id
+        today = date.today()
+        
+        # Total rooms
+        total_rooms = Room.query.filter_by(property_id=property_id).count()
+        
+        # Occupancy rate - count occupied rooms
+        occupied_rooms = Room.query.filter(
+            Room.property_id == property_id,
+            Room.status.in_([RoomStatus.OCCUPIED_CLEAN, RoomStatus.OCCUPIED_DIRTY])
+        ).count()
+        occupancy_rate = round((occupied_rooms / total_rooms * 100) if total_rooms > 0 else 0, 1)
+        
+        # Total staff
+        total_staff = User.query.filter_by(
+            property_id=property_id,
+            is_active=True
+        ).filter(User.role.in_([
+            UserRole.HOUSEKEEPING_STAFF,
+            UserRole.MAINTENANCE_STAFF,
+            UserRole.HOUSEKEEPING_SUPERVISOR,
+            UserRole.MAINTENANCE_SUPERVISOR,
+            UserRole.FRONT_OFFICE
+        ])).count()
+        
+        # Active tasks - count all non-completed requests
+        active_tasks = GuestRequest.query.join(Room).filter(
+            Room.property_id == property_id,
+            GuestRequest.status.in_([RequestStatus.PENDING, RequestStatus.IN_PROGRESS, RequestStatus.ACKNOWLEDGED])
+        ).count()
+        
+        # Completed today
+        completed_today = GuestRequest.query.join(Room).filter(
+            Room.property_id == property_id,
+            GuestRequest.status == RequestStatus.COMPLETED,
+            db.func.date(GuestRequest.created_at) == today
+        ).count()
+        
+        # Pending requests (unassigned)
+        pending_requests = GuestRequest.query.join(Room).filter(
+            Room.property_id == property_id,
+            GuestRequest.status == RequestStatus.PENDING,
+            GuestRequest.assigned_to == None
+        ).count()
+        
+        stats = {
+            'totalRooms': total_rooms,
+            'occupancyRate': occupancy_rate,
+            'totalStaff': total_staff,
+            'activeTasks': active_tasks,
+            'completedToday': completed_today,
+            'revenue': 0,  # Placeholder
+            'guestSatisfaction': 4.5,  # Placeholder
+            'pendingRequests': pending_requests
+        }
+        
+        current_app.logger.info(f"Manager stats: {stats}")
+        return jsonify(stats), 200
+        
+    except Exception as e:
+        current_app.logger.error(f"Get manager stats error: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'Failed to fetch manager stats'}), 500
+
+@bp.route('/staff/manager/rooms', methods=['GET'])
+def get_manager_rooms():
+    """Get all rooms for manager"""
+    try:
+        user = get_authenticated_user()
+        
+        if not user or user.role != UserRole.MANAGER:
+            return jsonify({'error': 'Access denied'}), 403
+        
+        property_id = user.property_id
+        
+        # Get all rooms
+        rooms = Room.query.filter_by(property_id=property_id).all()
+        
+        rooms_data = []
+        for room in rooms:
+            rooms_data.append({
+                'id': room.id,
+                'number': room.number,
+                'floor': room.floor,
+                'room_type': room.room_type.value if hasattr(room.room_type, 'value') else str(room.room_type),
+                'status': room.status.value if hasattr(room.status, 'value') else str(room.status),
+            })
+        
+        return jsonify({
+            'rooms': rooms_data,
+            'total': len(rooms_data)
+        }), 200
+        
+    except Exception as e:
+        current_app.logger.error(f"Get manager rooms error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch rooms'}), 500
+
+@bp.route('/staff/manager/staff', methods=['GET'])
+def get_manager_staff():
+    """Get all staff for manager with availability status"""
+    try:
+        user = get_authenticated_user()
+        
+        if not user or user.role != UserRole.MANAGER:
+            return jsonify({'error': 'Access denied'}), 403
+        
+        property_id = user.property_id
+        
+        # Get all staff
+        staff_users = User.query.filter_by(
+            property_id=property_id,
+            is_active=True
+        ).filter(User.role.in_([
+            UserRole.HOUSEKEEPING_STAFF,
+            UserRole.MAINTENANCE_STAFF,
+            UserRole.HOUSEKEEPING_SUPERVISOR,
+            UserRole.MAINTENANCE_SUPERVISOR,
+            UserRole.FRONT_OFFICE
+        ])).all()
+        
+        staff_data = []
+        for staff_user in staff_users:
+            # Count current assignments
+            assignments_count = GuestRequest.query.filter_by(
+                assigned_to=staff_user.id
+            ).filter(GuestRequest.status.in_([
+                RequestStatus.PENDING,
+                RequestStatus.IN_PROGRESS,
+                RequestStatus.ACKNOWLEDGED
+            ])).count()
+            
+            # Determine status indicator
+            is_available = getattr(staff_user, 'is_available', True)
+            if not is_available:
+                status_indicator = 'red'  # Inactive
+                can_assign = False
+            elif assignments_count >= 5:
+                status_indicator = 'red'  # Overloaded
+                can_assign = False
+            elif assignments_count >= 3:
+                status_indicator = 'orange'  # Busy
+                can_assign = True
+            else:
+                status_indicator = 'green'  # Available
+                can_assign = True
+            
+            staff_data.append({
+                'id': staff_user.id,
+                'name': f"{staff_user.first_name} {staff_user.last_name}",
+                'role': staff_user.role.value if hasattr(staff_user.role, 'value') else str(staff_user.role),
+                'email': staff_user.email,
+                'phone': staff_user.phone or '',
+                'current_assignments': assignments_count,
+                'is_available': is_available,
+                'status_indicator': status_indicator,
+                'can_assign': can_assign
+            })
+        
+        return jsonify({
+            'staff': staff_data,
+            'total': len(staff_data)
+        }), 200
+        
+    except Exception as e:
+        current_app.logger.error(f"Get manager staff error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch staff'}), 500
+
+@bp.route('/staff/toggle-availability', methods=['POST'])
+def toggle_staff_availability():
+    """Toggle staff availability status"""
+    try:
+        user = get_authenticated_user()
+        
+        if not user:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        # Toggle availability
+        current_status = getattr(user, 'is_available', True)
+        user.is_available = not current_status
+        user.last_active_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        # Broadcast availability change to all connected clients in the property
+        from app import socketio
+        availability_data = {
+            'staff_id': user.id,
+            'staff_name': f"{user.first_name} {user.last_name}",
+            'is_available': user.is_available,
+            'role': user.role.value if hasattr(user.role, 'value') else str(user.role),
+            'timestamp': datetime.utcnow().isoformat()
+        }
+        
+        # Broadcast to property room (for managers/supervisors)
+        socketio.emit('staff_availability_changed', availability_data, room=f'property_{user.property_id}')
+        
+        # Also send to the user's own room
+        socketio.emit('staff_availability_changed', availability_data, room=f'user_{user.id}')
+        
+        current_app.logger.info(f"Staff {user.id} availability changed to {user.is_available}")
+        
+        return jsonify({
+            'message': 'Availability updated',
+            'is_available': user.is_available
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Toggle availability error: {str(e)}")
+        return jsonify({'error': 'Failed to update availability'}), 500
+
+@bp.route('/staff/<int:staff_id>/set-availability', methods=['POST'])
+def set_staff_availability(staff_id):
+    """Manager can set staff availability"""
+    try:
+        user = get_authenticated_user()
+        
+        if not user or user.role != UserRole.MANAGER:
+            return jsonify({'error': 'Access denied'}), 403
+        
+        data = request.get_json()
+        is_available = data.get('is_available', True)
+        
+        staff_user = User.query.get(staff_id)
+        if not staff_user:
+            return jsonify({'error': 'Staff not found'}), 404
+        
+        staff_user.is_available = is_available
+        db.session.commit()
+        
+        # Broadcast availability change
+        from app import socketio
+        availability_data = {
+            'staff_id': staff_user.id,
+            'staff_name': f"{staff_user.first_name} {staff_user.last_name}",
+            'is_available': staff_user.is_available,
+            'role': staff_user.role.value if hasattr(staff_user.role, 'value') else str(staff_user.role),
+            'timestamp': datetime.utcnow().isoformat(),
+            'changed_by': 'manager'
+        }
+        
+        # Broadcast to property room
+        socketio.emit('staff_availability_changed', availability_data, room=f'property_{staff_user.property_id}')
+        
+        # Send to the staff member's room
+        socketio.emit('staff_availability_changed', availability_data, room=f'user_{staff_user.id}')
+        
+        return jsonify({
+            'message': 'Staff availability updated',
+            'is_available': is_available
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Set availability error: {str(e)}")
+        return jsonify({'error': 'Failed to update availability'}), 500
+
+@bp.route('/staff/supervisor/stats', methods=['GET'])
+def get_supervisor_stats():
+    """Get supervisor dashboard statistics"""
+    try:
+        user = get_authenticated_user()
+        
+        if not user or user.role not in [UserRole.HOUSEKEEPING_SUPERVISOR, UserRole.MAINTENANCE_SUPERVISOR]:
+            return jsonify({'error': 'Access denied'}), 403
+        
+        property_id = user.property_id
+        today = date.today()
+        
+        # Determine department based on role
+        if user.role == UserRole.HOUSEKEEPING_SUPERVISOR:
+            staff_role = UserRole.HOUSEKEEPING_STAFF
+            request_type = 'housekeeping'
+        else:
+            staff_role = UserRole.MAINTENANCE_STAFF
+            request_type = 'maintenance'
+        
+        # Total staff in department
+        total_staff = User.query.filter_by(
+            property_id=property_id,
+            role=staff_role,
+            is_active=True
+        ).count()
+        
+        # Active tasks in department
+        active_tasks = GuestRequest.query.join(Room).filter(
+            Room.property_id == property_id,
+            GuestRequest.type == request_type,
+            GuestRequest.status.in_([RequestStatus.PENDING, RequestStatus.IN_PROGRESS])
+        ).count()
+        
+        # Completed today
+        completed_today = GuestRequest.query.join(Room).filter(
+            Room.property_id == property_id,
+            GuestRequest.type == request_type,
+            GuestRequest.status == RequestStatus.COMPLETED,
+            db.func.date(GuestRequest.created_at) == today
+        ).count()
+        
+        # Pending assignment (unassigned requests)
+        pending_assignment = GuestRequest.query.join(Room).filter(
+            Room.property_id == property_id,
+            GuestRequest.type == request_type,
+            GuestRequest.status == RequestStatus.PENDING,
+            GuestRequest.assigned_to == None
+        ).count()
+        
+        stats = {
+            'totalStaff': total_staff,
+            'activeTasks': active_tasks,
+            'completedToday': completed_today,
+            'pendingAssignment': pending_assignment,
+            'staffPerformance': []
+        }
+        
+        return jsonify(stats), 200
+        
+    except Exception as e:
+        current_app.logger.error(f"Get supervisor stats error: {str(e)}")
+        return jsonify({'error': 'Failed to fetch supervisor stats'}), 500

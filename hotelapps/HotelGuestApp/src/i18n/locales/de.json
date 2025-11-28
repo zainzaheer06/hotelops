@@ -1,0 +1,275 @@
+{
+  "languageSelection": {
+    "title": "Wählen Sie Ihre Sprache",
+    "subtitle": "Wählen Sie Ihre bevorzugte Sprache",
+    "continue": "Weiter",
+    "footerText": "Sie können die Sprache später in den Einstellungen ändern"
+  },
+  "login": {
+    "title": "Willkommen zurück",
+    "subtitle": "Melden Sie sich an, um auf Hotelservices zuzugreifen",
+    "email": "E-Mail-Adresse",
+    "emailPlaceholder": "E-Mail eingeben",
+    "password": "Passwort",
+    "passwordPlaceholder": "Passwort eingeben",
+    "signIn": "Anmelden",
+    "forgotPassword": "Passwort vergessen?",
+    "noAccount": "Kein Konto?",
+    "signUp": "Registrieren",
+    "errors": {
+      "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
+      "invalidCredentials": "Ungültige E-Mail oder Passwort",
+      "networkError": "Netzwerkfehler. Bitte versuchen Sie es erneut.",
+      "serverError": "Serverfehler. Bitte versuchen Sie es später erneut."
+    }
+  },
+  "home": {
+    "welcome": "Willkommen",
+    "greeting": "Hallo, {{name}}!",
+    "roomNumber": "Zimmer {{number}}",
+    "quickActions": "Schnellaktionen",
+    "requestService": "Service anfordern",
+    "myRequests": "Meine Anfragen",
+    "viewServices": "Alle Services anzeigen",
+    "settings": "Einstellungen"
+  },
+  "services": {
+    "title": "Hotelservices",
+    "subtitle": "Wie können wir Ihnen heute helfen?",
+    "categories": {
+      "housekeeping": {
+        "title": "Zimmerservice",
+        "description": "Zimmerreinigung, Handtücher und Annehmlichkeiten"
+      },
+      "roomService": {
+        "title": "Zimmerservice",
+        "description": "Speisen und Getränke auf Ihr Zimmer"
+      },
+      "maintenance": {
+        "title": "Wartung",
+        "description": "Technische Probleme und Reparaturen"
+      },
+      "concierge": {
+        "title": "Concierge",
+        "description": "Lokale Empfehlungen und Unterstützung"
+      },
+      "restaurant": {
+        "title": "Restaurant",
+        "description": "Restaurantreservierungen"
+      },
+      "spa": {
+        "title": "Spa & Wellness",
+        "description": "Spa-Behandlungen und Fitnessstudio"
+      },
+      "transport": {
+        "title": "Transport",
+        "description": "Taxi, Shuttle und Autovermietung"
+      },
+      "other": {
+        "title": "Weitere Services",
+        "description": "Zusätzliche Anfragen"
+      }
+    }
+  },
+  "serviceTemplate": {
+    "selectItems": "Wählen Sie die benötigten Artikel aus",
+    "additionalNotes": "Zusätzliche Hinweise (Optional)",
+    "notesPlaceholder": "Besondere Anweisungen oder Präferenzen...",
+    "selectedItems": "Ausgewählte Artikel",
+    "quantity": "Menge",
+    "continue": "Weiter",
+    "item": "Artikel",
+    "items": "Artikel",
+    "customRequest": "Oder individuelle Anfrage erstellen",
+    "selectAtLeastOne": "Bitte wählen Sie mindestens einen Artikel aus",
+    "more": "mehr",
+    "itemsRequested": "Angeforderte Artikel"
+  },
+  "templates": {
+    "room_service": {
+      "water": { "name": "Wasserflaschen", "description": "Flaschenwasser (500ml)" },
+      "coffee": { "name": "Kaffee und Tee", "description": "Heißgetränke mit Milch und Zucker" },
+      "breakfast": { "name": "Kontinentales Frühstück", "description": "Toast, Eier, Saft und Kaffee" },
+      "snacks": { "name": "Snacks", "description": "Chips, Kekse und Nüsse" },
+      "sandwich": { "name": "Sandwich", "description": "Wahl zwischen Hähnchen, Gemüse oder Käse" },
+      "fruits": { "name": "Frische Früchte", "description": "Saisonale Obstplatte" }
+    },
+    "housekeeping": {
+      "towels": { "name": "Zusätzliche Handtücher", "description": "Bade- und Handtücher" },
+      "bedsheets": { "name": "Frische Bettwäsche", "description": "Saubere Bettwäsche" },
+      "pillows": { "name": "Zusätzliche Kissen", "description": "Weiche Kissen" },
+      "blanket": { "name": "Zusätzliche Decke", "description": "Warme Decke" },
+      "toiletries": { "name": "Toilettenartikel", "description": "Shampoo, Seife, Zahnpasta" },
+      "cleaning": { "name": "Zimmerreinigung", "description": "Vollständiger Zimmerreinigungsservice" }
+    },
+    "maintenance": {
+      "ac": { "name": "Klimaanlage funktioniert nicht", "description": "Klimaanlagenproblem" },
+      "tv": { "name": "TV-Problem", "description": "Fernseher funktioniert nicht" },
+      "wifi": { "name": "WiFi-Problem", "description": "Internetverbindungsproblem" },
+      "plumbing": { "name": "Sanitärproblem", "description": "Problem mit Wasserhahn, Dusche oder Toilette" },
+      "electrical": { "name": "Elektrisches Problem", "description": "Lichter oder Steckdosen" },
+      "door": { "name": "Tür-/Schlossproblem", "description": "Tür oder Schloss funktioniert nicht" }
+    },
+    "concierge": {
+      "taxi": { "name": "Taxi buchen", "description": "Taxiservice arrangieren" },
+      "restaurant": { "name": "Restaurantreservierung", "description": "Tisch in lokalem Restaurant buchen" },
+      "tour": { "name": "Stadtrundfahrt", "description": "Geführte Stadtrundfahrt buchen" },
+      "directions": { "name": "Wegbeschreibung", "description": "Wegbeschreibung zu einem Ort erhalten" },
+      "recommendations": { "name": "Lokale Empfehlungen", "description": "Orte zum Besuchen, Essen, Einkaufen" },
+      "tickets": { "name": "Veranstaltungstickets", "description": "Tickets für Veranstaltungen buchen" }
+    },
+    "restaurant": {
+      "breakfast": { "name": "Frühstücksreservierung", "description": "Tisch für Frühstück buchen" },
+      "lunch": { "name": "Mittagsreservierung", "description": "Tisch für Mittagessen buchen" },
+      "dinner": { "name": "Abendreservierung", "description": "Tisch für Abendessen buchen" },
+      "special": { "name": "Besonderer Anlass", "description": "Geburtstags- oder Jubiläumsfeier" }
+    },
+    "spa": {
+      "massage": { "name": "Massage", "description": "Entspannende Massagetherapie" },
+      "facial": { "name": "Gesichtsbehandlung", "description": "Hautpflege-Gesichtsbehandlung" },
+      "gym": { "name": "Fitnessstudio-Zugang", "description": "Zugang zum Fitnesscenter" },
+      "pool": { "name": "Pool-Zugang", "description": "Zugang zum Schwimmbad" },
+      "sauna": { "name": "Sauna", "description": "Saunasitzung" }
+    },
+    "transport": {
+      "airport": { "name": "Flughafentransfer", "description": "Abholung oder Abgabe" },
+      "taxi": { "name": "Taxiservice", "description": "Taxi buchen" },
+      "rental": { "name": "Autovermietung", "description": "Auto mieten" },
+      "shuttle": { "name": "Hotel-Shuttle", "description": "Kostenloser Shuttle-Service" }
+    }
+  },
+  "serviceTemplates": {
+    "housekeeping": {
+      "title": "Zimmerservice",
+      "items": {
+        "extraTowels": "Zusätzliche Handtücher",
+        "extraBedSheets": "Zusätzliche Bettwäsche",
+        "extraPillows": "Zusätzliche Kissen",
+        "toiletries": "Toilettenartikel",
+        "roomCleaning": "Zimmerreinigung",
+        "makeupRoom": "Zimmer herrichten",
+        "turndownService": "Abendservice",
+        "laundryService": "Wäscheservice"
+      }
+    },
+    "roomService": {
+      "title": "Zimmerservice",
+      "items": {
+        "breakfast": "Frühstück",
+        "lunch": "Mittagessen",
+        "dinner": "Abendessen",
+        "snacks": "Snacks",
+        "beverages": "Getränke",
+        "coffee": "Kaffee/Tee",
+        "water": "Flaschenwasser",
+        "iceBucket": "Eiskübel"
+      }
+    },
+    "maintenance": {
+      "title": "Wartung",
+      "items": {
+        "acNotWorking": "Klimaanlage Problem",
+        "tvNotWorking": "Fernseher funktioniert nicht",
+        "lightBulb": "Glühbirne austauschen",
+        "plumbing": "Sanitärproblem",
+        "electrical": "Elektrisches Problem",
+        "heating": "Heizungsproblem",
+        "wifi": "WiFi Problem",
+        "safe": "Safe Problem"
+      }
+    }
+  },
+  "createRequest": {
+    "title": "Neue Serviceanfrage",
+    "serviceType": "Servicetyp",
+    "selectService": "Service auswählen",
+    "requestTitle": "Anfragetitel",
+    "titlePlaceholder": "Kurze Beschreibung",
+    "description": "Beschreibung",
+    "descriptionPlaceholder": "Bitte geben Sie Details zu Ihrer Anfrage an",
+    "specialInstructions": "Besondere Anweisungen",
+    "instructionsPlaceholder": "Besondere Hinweise oder Präferenzen",
+    "urgency": "Dringlichkeit",
+    "normal": "Normal",
+    "urgent": "Dringend",
+    "submitRequest": "Anfrage senden",
+    "submitting": "Wird gesendet...",
+    "success": "Anfrage erfolgreich gesendet!",
+    "error": "Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
+  },
+  "requests": {
+    "title": "Meine Anfragen",
+    "noRequests": "Noch keine Anfragen",
+    "noRequestsDesc": "Ihre Serviceanfragen werden hier angezeigt",
+    "status": {
+      "pending": "Ausstehend",
+      "acknowledged": "Bestätigt",
+      "in_progress": "In Bearbeitung",
+      "completed": "Abgeschlossen",
+      "cancelled": "Storniert"
+    },
+    "requestNumber": "Anfrage #{{number}}",
+    "createdAt": "Erstellt {{date}}",
+    "viewDetails": "Details anzeigen"
+  },
+  "requestDetail": {
+    "title": "Anfragedetails",
+    "requestNumber": "Anfragenummer",
+    "status": "Status",
+    "type": "Servicetyp",
+    "room": "Zimmer",
+    "createdAt": "Erstellt",
+    "description": "Beschreibung",
+    "specialInstructions": "Besondere Anweisungen",
+    "assignedTo": "Zugewiesen an",
+    "staffNotes": "Mitarbeiternotizen",
+    "noNotes": "Noch keine Notizen",
+    "rating": "Service bewerten",
+    "feedback": "Feedback",
+    "submitFeedback": "Feedback senden",
+    "thankYou": "Vielen Dank für Ihr Feedback!"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "language": "Sprache",
+    "changeLanguage": "Sprache ändern",
+    "currentLanguage": "Aktuelle Sprache",
+    "profile": "Profil",
+    "notifications": "Benachrichtigungen",
+    "about": "Über",
+    "logout": "Abmelden",
+    "logoutConfirm": "Möchten Sie sich wirklich abmelden?",
+    "cancel": "Abbrechen",
+    "confirm": "Bestätigen"
+  },
+  "common": {
+    "loading": "Lädt...",
+    "error": "Fehler",
+    "success": "Erfolg",
+    "retry": "Wiederholen",
+    "close": "Schließen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "back": "Zurück",
+    "next": "Weiter",
+    "done": "Fertig",
+    "ok": "OK",
+    "yes": "Ja",
+    "no": "Nein"
+  },
+  "notifications": {
+    "newRequest": "Neue Serviceanfrage erstellt",
+    "requestUpdated": "Ihre Anfrage wurde aktualisiert",
+    "requestCompleted": "Ihre Anfrage wurde abgeschlossen",
+    "staffAssigned": "Mitarbeiter wurde Ihrer Anfrage zugewiesen"
+  },
+  "errors": {
+    "networkError": "Netzwerkfehler. Bitte überprüfen Sie Ihre Verbindung.",
+    "serverError": "Serverfehler. Bitte versuchen Sie es später erneut.",
+    "unauthorized": "Sitzung abgelaufen. Bitte melden Sie sich erneut an.",
+    "notFound": "Ressource nicht gefunden.",
+    "validationError": "Bitte überprüfen Sie Ihre Eingabe und versuchen Sie es erneut."
+  }
+}

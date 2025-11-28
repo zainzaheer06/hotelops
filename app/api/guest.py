@@ -40,6 +40,14 @@ def create_guest_request():
         # Generate request number
         request_number = f"GR{datetime.now().strftime('%Y%m%d')}{GuestRequest.query.count() + 1:04d}"
         
+        # Handle scheduled_time for bookings (taxi, spa, restaurant, etc.)
+        scheduled_time = None
+        if data.get('scheduled_time'):
+            try:
+                scheduled_time = datetime.fromisoformat(data['scheduled_time'].replace('Z', '+00:00'))
+            except:
+                scheduled_time = None
+        
         guest_request = GuestRequest(
             request_number=request_number,
             guest_id=guest.id,
@@ -48,7 +56,7 @@ def create_guest_request():
             title=data['title'],
             description=data['description'],
             special_instructions=data.get('special_instructions'),
-            requested_for=datetime.fromisoformat(data['requested_for']) if data.get('requested_for') else None
+            requested_for=scheduled_time or (datetime.fromisoformat(data['requested_for']) if data.get('requested_for') else None)
         )
         
         db.session.add(guest_request)

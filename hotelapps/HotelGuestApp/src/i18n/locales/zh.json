@@ -1,0 +1,207 @@
+{
+  "languageSelection": {
+    "title": "选择您的语言",
+    "subtitle": "选择您的首选语言",
+    "continue": "继续"
+  },
+  "login": {
+    "title": "欢迎回来",
+    "subtitle": "登录以访问酒店服务",
+    "email": "电子邮件地址",
+    "emailPlaceholder": "输入您的电子邮件",
+    "password": "密码",
+    "passwordPlaceholder": "输入您的密码",
+    "signIn": "登录",
+    "forgotPassword": "忘记密码？",
+    "noAccount": "没有账户？",
+    "signUp": "注册",
+    "errors": {
+      "invalidEmail": "请输入有效的电子邮件地址",
+      "invalidCredentials": "电子邮件或密码无效",
+      "networkError": "网络错误。请重试。",
+      "serverError": "服务器错误。请稍后重试。"
+    }
+  },
+  "home": {
+    "welcome": "欢迎",
+    "greeting": "您好，{{name}}！",
+    "roomNumber": "房间 {{number}}",
+    "quickActions": "快速操作",
+    "requestService": "请求服务",
+    "myRequests": "我的请求",
+    "viewServices": "查看所有服务",
+    "settings": "设置"
+  },
+  "services": {
+    "title": "酒店服务",
+    "subtitle": "今天我们能为您做什么？",
+    "categories": {
+      "housekeeping": {
+        "title": "客房服务",
+        "description": "房间清洁、毛巾和设施"
+      },
+      "roomService": {
+        "title": "送餐服务",
+        "description": "食品和饮料送到您的房间"
+      },
+      "maintenance": {
+        "title": "维修服务",
+        "description": "技术问题和维修"
+      },
+      "concierge": {
+        "title": "礼宾服务",
+        "description": "当地推荐和协助"
+      },
+      "restaurant": {
+        "title": "餐厅",
+        "description": "餐厅预订"
+      },
+      "spa": {
+        "title": "水疗和健康",
+        "description": "水疗护理和健身房使用"
+      },
+      "transport": {
+        "title": "交通",
+        "description": "出租车、班车和租车"
+      },
+      "other": {
+        "title": "其他服务",
+        "description": "其他请求"
+      }
+    }
+  },
+  "serviceTemplates": {
+    "housekeeping": {
+      "title": "客房服务",
+      "items": {
+        "extraTowels": "额外毛巾",
+        "extraBedSheets": "额外床单",
+        "extraPillows": "额外枕头",
+        "toiletries": "洗漱用品",
+        "roomCleaning": "房间清洁",
+        "makeupRoom": "整理房间",
+        "turndownService": "夜床服务",
+        "laundryService": "洗衣服务"
+      }
+    },
+    "roomService": {
+      "title": "送餐服务",
+      "items": {
+        "breakfast": "早餐",
+        "lunch": "午餐",
+        "dinner": "晚餐",
+        "snacks": "小吃",
+        "beverages": "饮料",
+        "coffee": "咖啡/茶",
+        "water": "瓶装水",
+        "iceBucket": "冰桶"
+      }
+    },
+    "maintenance": {
+      "title": "维修服务",
+      "items": {
+        "acNotWorking": "空调问题",
+        "tvNotWorking": "电视不工作",
+        "lightBulb": "更换灯泡",
+        "plumbing": "管道问题",
+        "electrical": "电气问题",
+        "heating": "供暖问题",
+        "wifi": "WiFi问题",
+        "safe": "保险箱问题"
+      }
+    }
+  },
+  "createRequest": {
+    "title": "新服务请求",
+    "serviceType": "服务类型",
+    "selectService": "选择服务",
+    "requestTitle": "请求标题",
+    "titlePlaceholder": "简要描述",
+    "description": "描述",
+    "descriptionPlaceholder": "请提供有关您请求的详细信息",
+    "specialInstructions": "特殊说明",
+    "instructionsPlaceholder": "任何特殊说明或偏好",
+    "urgency": "紧急程度",
+    "normal": "普通",
+    "urgent": "紧急",
+    "submitRequest": "提交请求",
+    "submitting": "提交中...",
+    "success": "请求提交成功！",
+    "error": "提交请求失败。请重试。"
+  },
+  "requests": {
+    "title": "我的请求",
+    "noRequests": "暂无请求",
+    "noRequestsDesc": "您的服务请求将显示在这里",
+    "status": {
+      "pending": "待处理",
+      "acknowledged": "已确认",
+      "in_progress": "进行中",
+      "completed": "已完成",
+      "cancelled": "已取消"
+    },
+    "requestNumber": "请求 #{{number}}",
+    "createdAt": "创建于 {{date}}",
+    "viewDetails": "查看详情"
+  },
+  "requestDetail": {
+    "title": "请求详情",
+    "requestNumber": "请求编号",
+    "status": "状态",
+    "type": "服务类型",
+    "room": "房间",
+    "createdAt": "创建时间",
+    "description": "描述",
+    "specialInstructions": "特殊说明",
+    "assignedTo": "分配给",
+    "staffNotes": "员工备注",
+    "noNotes": "暂无备注",
+    "rating": "评价服务",
+    "feedback": "反馈",
+    "submitFeedback": "提交反馈",
+    "thankYou": "感谢您的反馈！"
+  },
+  "settings": {
+    "title": "设置",
+    "language": "语言",
+    "changeLanguage": "更改语言",
+    "currentLanguage": "当前语言",
+    "profile": "个人资料",
+    "notifications": "通知",
+    "about": "关于",
+    "logout": "退出登录",
+    "logoutConfirm": "您确定要退出登录吗？",
+    "cancel": "取消",
+    "confirm": "确认"
+  },
+  "common": {
+    "loading": "加载中...",
+    "error": "错误",
+    "success": "成功",
+    "retry": "重试",
+    "close": "关闭",
+    "save": "保存",
+    "cancel": "取消",
+    "delete": "删除",
+    "edit": "编辑",
+    "back": "返回",
+    "next": "下一步",
+    "done": "完成",
+    "ok": "确定",
+    "yes": "是",
+    "no": "否"
+  },
+  "notifications": {
+    "newRequest": "新服务请求已创建",
+    "requestUpdated": "您的请求已更新",
+    "requestCompleted": "您的请求已完成",
+    "staffAssigned": "员工已分配到您的请求"
+  },
+  "errors": {
+    "networkError": "网络错误。请检查您的连接。",
+    "serverError": "服务器错误。请稍后重试。",
+    "unauthorized": "会话已过期。请重新登录。",
+    "notFound": "未找到资源。",
+    "validationError": "请检查您的输入并重试。"
+  }
+}

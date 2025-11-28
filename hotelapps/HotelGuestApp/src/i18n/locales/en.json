@@ -1,0 +1,244 @@
+{
+  "languageSelection": {
+    "title": "Choose Your Language",
+    "subtitle": "Select your preferred language",
+    "continue": "Continue",
+    "footerText": "You can change language later in settings"
+  },
+  "login": {
+    "title": "Welcome Back",
+    "subtitle": "Sign in to access hotel services",
+    "email": "Email Address",
+    "emailPlaceholder": "Enter your email",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "signIn": "Sign In",
+    "forgotPassword": "Forgot Password?",
+    "noAccount": "Don't have an account?",
+    "signUp": "Sign Up",
+    "errors": {
+      "invalidEmail": "Please enter a valid email address",
+      "invalidCredentials": "Invalid email or password",
+      "networkError": "Network error. Please try again.",
+      "serverError": "Server error. Please try again later."
+    }
+  },
+  "home": {
+    "welcome": "Welcome",
+    "greeting": "Hello, {{name}}!",
+    "goodMorning": "Good Morning",
+    "goodAfternoon": "Good Afternoon",
+    "goodEvening": "Good Evening",
+    "yourRoom": "Your Room",
+    "roomNumber": "Room {{number}}",
+    "quickActions": "Quick Actions",
+    "requestService": "Request Service",
+    "myRequests": "My Requests",
+    "viewServices": "View All Services",
+    "settings": "Settings"
+  },
+  "services": {
+    "title": "Hotel Services",
+    "subtitle": "How can we help you today?",
+    "categories": {
+      "housekeeping": {
+        "title": "Housekeeping",
+        "description": "Room cleaning, towels, and amenities"
+      },
+      "roomService": {
+        "title": "Room Service",
+        "description": "Food and beverage delivery to your room"
+      },
+      "maintenance": {
+        "title": "Maintenance",
+        "description": "Technical issues and repairs"
+      },
+      "concierge": {
+        "title": "Concierge",
+        "description": "Local recommendations and assistance"
+      },
+      "restaurant": {
+        "title": "Restaurant",
+        "description": "Restaurant reservations"
+      },
+      "spa": {
+        "title": "Spa & Wellness",
+        "description": "Spa treatments and gym access"
+      },
+      "transport": {
+        "title": "Transportation",
+        "description": "Taxi, shuttle, and car rental"
+      },
+      "other": {
+        "title": "Other Services",
+        "description": "Additional requests"
+      }
+    }
+  },
+  "serviceTemplate": {
+    "selectItems": "Select items you need",
+    "additionalNotes": "Additional Notes (Optional)",
+    "notesPlaceholder": "Any special instructions or preferences...",
+    "selectedItems": "Selected Items",
+    "quantity": "Quantity",
+    "continue": "Continue",
+    "item": "item",
+    "items": "items",
+    "customRequest": "Or create custom request",
+    "selectAtLeastOne": "Please select at least one item",
+    "more": "more",
+    "itemsRequested": "Items requested"
+  },
+  "templates": {
+    "room_service": {
+      "water": { "name": "Water Bottles", "description": "Bottled water (500ml)" },
+      "coffee": { "name": "Coffee & Tea", "description": "Hot beverages with milk and sugar" },
+      "breakfast": { "name": "Continental Breakfast", "description": "Toast, eggs, juice, and coffee" },
+      "snacks": { "name": "Snacks", "description": "Chips, cookies, and nuts" },
+      "sandwich": { "name": "Sandwich", "description": "Choice of chicken, veg, or cheese" },
+      "fruits": { "name": "Fresh Fruits", "description": "Seasonal fruit platter" }
+    },
+    "housekeeping": {
+      "towels": { "name": "Extra Towels", "description": "Bath and hand towels" },
+      "bedsheets": { "name": "Fresh Bed Sheets", "description": "Clean bed linens" },
+      "pillows": { "name": "Extra Pillows", "description": "Soft pillows" },
+      "blanket": { "name": "Extra Blanket", "description": "Warm blanket" },
+      "toiletries": { "name": "Toiletries", "description": "Shampoo, soap, toothpaste" },
+      "cleaning": { "name": "Room Cleaning", "description": "Full room cleaning service" }
+    },
+    "maintenance": {
+      "ac": { "name": "AC Not Working", "description": "Air conditioning issue" },
+      "tv": { "name": "TV Issue", "description": "Television not working" },
+      "wifi": { "name": "WiFi Problem", "description": "Internet connectivity issue" },
+      "plumbing": { "name": "Plumbing Issue", "description": "Tap, shower, or toilet problem" },
+      "electrical": { "name": "Electrical Problem", "description": "Lights or power outlets" },
+      "door": { "name": "Door/Lock Issue", "description": "Door or lock not working" }
+    },
+    "concierge": {
+      "taxi": { "name": "Book a Taxi", "description": "Arrange taxi service" },
+      "restaurant": { "name": "Restaurant Reservation", "description": "Book a table at local restaurant" },
+      "tour": { "name": "City Tour", "description": "Guided city tour booking" },
+      "directions": { "name": "Directions", "description": "Get directions to a location" },
+      "recommendations": { "name": "Local Recommendations", "description": "Places to visit, eat, shop" },
+      "tickets": { "name": "Event Tickets", "description": "Book tickets for events" }
+    },
+    "restaurant": {
+      "breakfast": { "name": "Breakfast Reservation", "description": "Book breakfast table" },
+      "lunch": { "name": "Lunch Reservation", "description": "Book lunch table" },
+      "dinner": { "name": "Dinner Reservation", "description": "Book dinner table" },
+      "special": { "name": "Special Occasion", "description": "Birthday, anniversary celebration" }
+    },
+    "spa": {
+      "massage": { "name": "Massage", "description": "Relaxing massage therapy" },
+      "facial": { "name": "Facial Treatment", "description": "Skin care facial" },
+      "gym": { "name": "Gym Access", "description": "Access to fitness center" },
+      "pool": { "name": "Pool Access", "description": "Swimming pool access" },
+      "sauna": { "name": "Sauna", "description": "Sauna session" }
+    },
+    "transport": {
+      "airport": { "name": "Airport Transfer", "description": "Pick up or drop off" },
+      "taxi": { "name": "Taxi Service", "description": "Book a taxi" },
+      "rental": { "name": "Car Rental", "description": "Rent a car" },
+      "shuttle": { "name": "Hotel Shuttle", "description": "Complimentary shuttle service" }
+    }
+  },
+  "createRequest": {
+    "title": "New Service Request",
+    "serviceType": "Service Type",
+    "selectService": "Select a service",
+    "requestTitle": "Request Title",
+    "titlePlaceholder": "Brief description",
+    "description": "Description",
+    "descriptionPlaceholder": "Please provide details about your request",
+    "specialInstructions": "Special Instructions",
+    "instructionsPlaceholder": "Any special notes or preferences",
+    "urgency": "Urgency",
+    "normal": "Normal",
+    "urgent": "Urgent",
+    "submitRequest": "Submit Request",
+    "submitting": "Submitting...",
+    "success": "Request submitted successfully!",
+    "error": "Failed to submit request. Please try again.",
+    "selectDateTime": "Select Date & Time",
+    "confirmBooking": "Confirm Booking",
+    "bookingSuccess": "Booking confirmed!",
+    "bookingInfo": "Your booking will be confirmed for the selected date and time"
+  },
+  "requests": {
+    "title": "My Requests",
+    "noRequests": "No requests yet",
+    "noRequestsDesc": "Your service requests will appear here",
+    "status": {
+      "pending": "Pending",
+      "acknowledged": "Acknowledged",
+      "in_progress": "In Progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "requestNumber": "Request #{{number}}",
+    "createdAt": "Created {{date}}",
+    "viewDetails": "View Details"
+  },
+  "requestDetail": {
+    "title": "Request Details",
+    "requestNumber": "Request Number",
+    "status": "Status",
+    "type": "Service Type",
+    "room": "Room",
+    "createdAt": "Created",
+    "description": "Description",
+    "specialInstructions": "Special Instructions",
+    "assignedTo": "Assigned To",
+    "staffNotes": "Staff Notes",
+    "noNotes": "No notes yet",
+    "rating": "Rate Service",
+    "feedback": "Feedback",
+    "submitFeedback": "Submit Feedback",
+    "thankYou": "Thank you for your feedback!"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "changeLanguage": "Change Language",
+    "currentLanguage": "Current Language",
+    "profile": "Profile",
+    "notifications": "Notifications",
+    "about": "About",
+    "logout": "Logout",
+    "logoutConfirm": "Are you sure you want to logout?",
+    "cancel": "Cancel",
+    "confirm": "Confirm"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "retry": "Retry",
+    "close": "Close",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "ok": "OK",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "notifications": {
+    "newRequest": "New service request created",
+    "requestUpdated": "Your request has been updated",
+    "requestCompleted": "Your request has been completed",
+    "staffAssigned": "Staff has been assigned to your request",
+    "noNotifications": "No notifications",
+    "noNotificationsDesc": "You will see notifications here"
+  },
+  "errors": {
+    "networkError": "Network error. Please check your connection.",
+    "serverError": "Server error. Please try again later.",
+    "unauthorized": "Session expired. Please login again.",
+    "notFound": "Resource not found.",
+    "validationError": "Please check your input and try again."
+  }
+}

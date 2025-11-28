@@ -1,0 +1,275 @@
+{
+  "languageSelection": {
+    "title": "Elige tu idioma",
+    "subtitle": "Selecciona tu idioma preferido",
+    "continue": "Continuar",
+    "footerText": "Puedes cambiar el idioma más tarde en la configuración"
+  },
+  "login": {
+    "title": "Bienvenido de nuevo",
+    "subtitle": "Inicia sesión para acceder a los servicios del hotel",
+    "email": "Correo electrónico",
+    "emailPlaceholder": "Ingresa tu correo",
+    "password": "Contraseña",
+    "passwordPlaceholder": "Ingresa tu contraseña",
+    "signIn": "Iniciar sesión",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "noAccount": "¿No tienes cuenta?",
+    "signUp": "Registrarse",
+    "errors": {
+      "invalidEmail": "Por favor ingresa un correo válido",
+      "invalidCredentials": "Correo o contraseña inválidos",
+      "networkError": "Error de red. Por favor intenta de nuevo.",
+      "serverError": "Error del servidor. Intenta más tarde."
+    }
+  },
+  "home": {
+    "welcome": "Bienvenido",
+    "greeting": "¡Hola, {{name}}!",
+    "roomNumber": "Habitación {{number}}",
+    "quickActions": "Acciones rápidas",
+    "requestService": "Solicitar servicio",
+    "myRequests": "Mis solicitudes",
+    "viewServices": "Ver todos los servicios",
+    "settings": "Configuración"
+  },
+  "services": {
+    "title": "Servicios del hotel",
+    "subtitle": "¿Cómo podemos ayudarte hoy?",
+    "categories": {
+      "housekeeping": {
+        "title": "Limpieza",
+        "description": "Limpieza de habitación, toallas y amenidades"
+      },
+      "roomService": {
+        "title": "Servicio a la habitación",
+        "description": "Entrega de comida y bebidas a tu habitación"
+      },
+      "maintenance": {
+        "title": "Mantenimiento",
+        "description": "Problemas técnicos y reparaciones"
+      },
+      "concierge": {
+        "title": "Conserjería",
+        "description": "Recomendaciones locales y asistencia"
+      },
+      "restaurant": {
+        "title": "Restaurante",
+        "description": "Reservas de restaurante"
+      },
+      "spa": {
+        "title": "Spa y bienestar",
+        "description": "Tratamientos de spa y acceso al gimnasio"
+      },
+      "transport": {
+        "title": "Transporte",
+        "description": "Taxi, shuttle y alquiler de autos"
+      },
+      "other": {
+        "title": "Otros servicios",
+        "description": "Solicitudes adicionales"
+      }
+    }
+  },
+  "serviceTemplate": {
+    "selectItems": "Selecciona los artículos que necesitas",
+    "additionalNotes": "Notas adicionales (Opcional)",
+    "notesPlaceholder": "Instrucciones o preferencias especiales...",
+    "selectedItems": "Artículos seleccionados",
+    "quantity": "Cantidad",
+    "continue": "Continuar",
+    "item": "artículo",
+    "items": "artículos",
+    "customRequest": "O crear solicitud personalizada",
+    "selectAtLeastOne": "Por favor selecciona al menos un artículo",
+    "more": "más",
+    "itemsRequested": "Artículos solicitados"
+  },
+  "templates": {
+    "room_service": {
+      "water": { "name": "Botellas de agua", "description": "Agua embotellada (500ml)" },
+      "coffee": { "name": "Café y té", "description": "Bebidas calientes con leche y azúcar" },
+      "breakfast": { "name": "Desayuno continental", "description": "Tostadas, huevos, jugo y café" },
+      "snacks": { "name": "Bocadillos", "description": "Papas fritas, galletas y nueces" },
+      "sandwich": { "name": "Sándwich", "description": "Opción de pollo, vegetales o queso" },
+      "fruits": { "name": "Frutas frescas", "description": "Plato de frutas de temporada" }
+    },
+    "housekeeping": {
+      "towels": { "name": "Toallas adicionales", "description": "Toallas de baño y mano" },
+      "bedsheets": { "name": "Sábanas limpias", "description": "Ropa de cama limpia" },
+      "pillows": { "name": "Almohadas adicionales", "description": "Almohadas suaves" },
+      "blanket": { "name": "Manta adicional", "description": "Manta cálida" },
+      "toiletries": { "name": "Artículos de tocador", "description": "Champú, jabón, pasta de dientes" },
+      "cleaning": { "name": "Limpieza de habitación", "description": "Servicio completo de limpieza" }
+    },
+    "maintenance": {
+      "ac": { "name": "Aire acondicionado no funciona", "description": "Problema con el aire acondicionado" },
+      "tv": { "name": "Problema con TV", "description": "Televisión no funciona" },
+      "wifi": { "name": "Problema de WiFi", "description": "Problema de conectividad a internet" },
+      "plumbing": { "name": "Problema de plomería", "description": "Problema con grifo, ducha o inodoro" },
+      "electrical": { "name": "Problema eléctrico", "description": "Luces o enchufes" },
+      "door": { "name": "Problema de puerta/cerradura", "description": "Puerta o cerradura no funciona" }
+    },
+    "concierge": {
+      "taxi": { "name": "Reservar taxi", "description": "Organizar servicio de taxi" },
+      "restaurant": { "name": "Reserva de restaurante", "description": "Reservar mesa en restaurante local" },
+      "tour": { "name": "Tour de la ciudad", "description": "Reserva de tour guiado" },
+      "directions": { "name": "Direcciones", "description": "Obtener direcciones a un lugar" },
+      "recommendations": { "name": "Recomendaciones locales", "description": "Lugares para visitar, comer, comprar" },
+      "tickets": { "name": "Entradas para eventos", "description": "Reservar entradas para eventos" }
+    },
+    "restaurant": {
+      "breakfast": { "name": "Reserva de desayuno", "description": "Reservar mesa para desayuno" },
+      "lunch": { "name": "Reserva de almuerzo", "description": "Reservar mesa para almuerzo" },
+      "dinner": { "name": "Reserva de cena", "description": "Reservar mesa para cena" },
+      "special": { "name": "Ocasión especial", "description": "Celebración de cumpleaños o aniversario" }
+    },
+    "spa": {
+      "massage": { "name": "Masaje", "description": "Terapia de masaje relajante" },
+      "facial": { "name": "Tratamiento facial", "description": "Cuidado facial de la piel" },
+      "gym": { "name": "Acceso al gimnasio", "description": "Acceso al centro de fitness" },
+      "pool": { "name": "Acceso a la piscina", "description": "Acceso a la piscina" },
+      "sauna": { "name": "Sauna", "description": "Sesión de sauna" }
+    },
+    "transport": {
+      "airport": { "name": "Traslado al aeropuerto", "description": "Recogida o entrega" },
+      "taxi": { "name": "Servicio de taxi", "description": "Reservar un taxi" },
+      "rental": { "name": "Alquiler de auto", "description": "Alquilar un auto" },
+      "shuttle": { "name": "Shuttle del hotel", "description": "Servicio de shuttle gratuito" }
+    }
+  },
+  "serviceTemplates": {
+    "housekeeping": {
+      "title": "Servicios de limpieza",
+      "items": {
+        "extraTowels": "Toallas adicionales",
+        "extraBedSheets": "Sábanas adicionales",
+        "extraPillows": "Almohadas adicionales",
+        "toiletries": "Artículos de tocador",
+        "roomCleaning": "Limpieza de habitación",
+        "makeupRoom": "Arreglo de habitación",
+        "turndownService": "Servicio nocturno",
+        "laundryService": "Servicio de lavandería"
+      }
+    },
+    "roomService": {
+      "title": "Servicio a la habitación",
+      "items": {
+        "breakfast": "Desayuno",
+        "lunch": "Almuerzo",
+        "dinner": "Cena",
+        "snacks": "Bocadillos",
+        "beverages": "Bebidas",
+        "coffee": "Café/Té",
+        "water": "Agua embotellada",
+        "iceBucket": "Cubeta de hielo"
+      }
+    },
+    "maintenance": {
+      "title": "Mantenimiento",
+      "items": {
+        "acNotWorking": "Problema con aire acondicionado",
+        "tvNotWorking": "TV no funciona",
+        "lightBulb": "Reemplazo de bombilla",
+        "plumbing": "Problema de plomería",
+        "electrical": "Problema eléctrico",
+        "heating": "Problema de calefacción",
+        "wifi": "Problema de WiFi",
+        "safe": "Problema con caja fuerte"
+      }
+    }
+  },
+  "createRequest": {
+    "title": "Nueva solicitud de servicio",
+    "serviceType": "Tipo de servicio",
+    "selectService": "Selecciona un servicio",
+    "requestTitle": "Título de solicitud",
+    "titlePlaceholder": "Descripción breve",
+    "description": "Descripción",
+    "descriptionPlaceholder": "Por favor proporciona detalles sobre tu solicitud",
+    "specialInstructions": "Instrucciones especiales",
+    "instructionsPlaceholder": "Notas o preferencias especiales",
+    "urgency": "Urgencia",
+    "normal": "Normal",
+    "urgent": "Urgente",
+    "submitRequest": "Enviar solicitud",
+    "submitting": "Enviando...",
+    "success": "¡Solicitud enviada exitosamente!",
+    "error": "Error al enviar solicitud. Intenta de nuevo."
+  },
+  "requests": {
+    "title": "Mis solicitudes",
+    "noRequests": "No hay solicitudes aún",
+    "noRequestsDesc": "Tus solicitudes de servicio aparecerán aquí",
+    "status": {
+      "pending": "Pendiente",
+      "acknowledged": "Reconocida",
+      "in_progress": "En progreso",
+      "completed": "Completada",
+      "cancelled": "Cancelada"
+    },
+    "requestNumber": "Solicitud #{{number}}",
+    "createdAt": "Creada {{date}}",
+    "viewDetails": "Ver detalles"
+  },
+  "requestDetail": {
+    "title": "Detalles de solicitud",
+    "requestNumber": "Número de solicitud",
+    "status": "Estado",
+    "type": "Tipo de servicio",
+    "room": "Habitación",
+    "createdAt": "Creada",
+    "description": "Descripción",
+    "specialInstructions": "Instrucciones especiales",
+    "assignedTo": "Asignada a",
+    "staffNotes": "Notas del personal",
+    "noNotes": "Sin notas aún",
+    "rating": "Calificar servicio",
+    "feedback": "Comentarios",
+    "submitFeedback": "Enviar comentarios",
+    "thankYou": "¡Gracias por tus comentarios!"
+  },
+  "settings": {
+    "title": "Configuración",
+    "language": "Idioma",
+    "changeLanguage": "Cambiar idioma",
+    "currentLanguage": "Idioma actual",
+    "profile": "Perfil",
+    "notifications": "Notificaciones",
+    "about": "Acerca de",
+    "logout": "Cerrar sesión",
+    "logoutConfirm": "¿Estás seguro de cerrar sesión?",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar"
+  },
+  "common": {
+    "loading": "Cargando...",
+    "error": "Error",
+    "success": "Éxito",
+    "retry": "Reintentar",
+    "close": "Cerrar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "done": "Hecho",
+    "ok": "OK",
+    "yes": "Sí",
+    "no": "No"
+  },
+  "notifications": {
+    "newRequest": "Nueva solicitud de servicio creada",
+    "requestUpdated": "Tu solicitud ha sido actualizada",
+    "requestCompleted": "Tu solicitud ha sido completada",
+    "staffAssigned": "Personal asignado a tu solicitud"
+  },
+  "errors": {
+    "networkError": "Error de red. Verifica tu conexión.",
+    "serverError": "Error del servidor. Intenta más tarde.",
+    "unauthorized": "Sesión expirada. Inicia sesión de nuevo.",
+    "notFound": "Recurso no encontrado.",
+    "validationError": "Verifica tu información e intenta de nuevo."
+  }
+}

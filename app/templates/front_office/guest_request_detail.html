@@ -763,8 +763,8 @@
         const newStatus = document.getElementById('newStatus').value;
         const notes = document.getElementById('updateNotes').value;
 
-        if (!newStatus || !notes) {
-            HotelOps.showToast('error', 'Please fill all required fields');
+        if (!newStatus) {
+            HotelOps.showToast('error', 'Please select a status');
             return;
         }
 

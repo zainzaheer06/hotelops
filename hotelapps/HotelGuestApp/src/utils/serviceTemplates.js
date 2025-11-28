@@ -6,7 +6,7 @@ export const SERVICE_TEMPLATES = {
       name: 'Water Bottles',
       icon: 'water',
       description: 'Bottled water (500ml)',
-      defaultQuantity: 2,
+      defaultQuantity: 1,
     },
     {
       id: 'coffee',
@@ -51,7 +51,7 @@ export const SERVICE_TEMPLATES = {
       name: 'Extra Towels',
       icon: 'shirt',
       description: 'Bath and hand towels',
-      defaultQuantity: 2,
+      defaultQuantity: 1,
     },
     {
       id: 'bedsheets',
@@ -65,7 +65,7 @@ export const SERVICE_TEMPLATES = {
       name: 'Extra Pillows',
       icon: 'moon',
       description: 'Soft pillows',
-      defaultQuantity: 2,
+      defaultQuantity: 1,
     },
     {
       id: 'blanket',

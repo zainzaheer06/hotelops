@@ -8,7 +8,9 @@ import {
   SafeAreaView,
   TextInput,
   ScrollView,
+  I18nManager,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { SERVICE_TEMPLATES } from '../utils/serviceTemplates';
 import { REQUEST_TYPES } from '../utils/config';
@@ -17,6 +19,7 @@ export default function ServiceTemplateScreen({ route, navigation }) {
   const { serviceType } = route.params;
   const templates = SERVICE_TEMPLATES[serviceType] || [];
   const serviceInfo = REQUEST_TYPES[serviceType] || { name: 'Service' };
+  const { t } = useTranslation();
   
   const [selectedItems, setSelectedItems] = useState([]);
   const [notes, setNotes] = useState('');
@@ -54,38 +57,67 @@ export default function ServiceTemplateScreen({ route, navigation }) {
 
   const handleContinue = () => {
     if (selectedItems.length === 0) {
-      alert('Please select at least one item');
+      alert(t('serviceTemplate.selectAtLeastOne'));
       return;
     }
 
-    // Create title and description from selected items
-    const itemsList = selectedItems.map(item => 
-      `${item.name} (${item.quantity})`
-    ).join(', ');
+    // Get service name in English for backend
+    const serviceNameEnglish = serviceInfo.name;
     
-    const title = `${serviceInfo.name}: ${selectedItems[0].name}${selectedItems.length > 1 ? ` +${selectedItems.length - 1} more` : ''}`;
-    const description = `Items requested:\n${selectedItems.map(item => 
+    // Get translated service name for display
+    const typeKey = serviceType.toLowerCase().replace('_', '');
+    const serviceName = t(`services.categories.${typeKey}.title`, serviceInfo.name);
+
+    // Create English title and description for backend (staff/dashboard)
+    const englishTitle = `${serviceNameEnglish}: ${selectedItems[0].name}${selectedItems.length > 1 ? ` +${selectedItems.length - 1} more` : ''}`;
+    const englishDescription = `Items requested:\n${selectedItems.map(item => 
       `- ${item.name} x${item.quantity}`
+    ).join('\n')}`;
+
+    // Create translated versions for display to guest
+    const translatedItems = selectedItems.map(item => {
+      const translation = getItemTranslation(item);
+      return {
+        ...item,
+        translatedName: translation.name
+      };
+    });
+    
+    const displayTitle = `${serviceName}: ${translatedItems[0].translatedName}${selectedItems.length > 1 ? ` +${selectedItems.length - 1} ${t('serviceTemplate.more')}` : ''}`;
+    const displayDescription = `${t('serviceTemplate.itemsRequested')}:\n${translatedItems.map(item => 
+      `- ${item.translatedName} x${item.quantity}`
     ).join('\n')}`;
 
     navigation.navigate('CreateRequest', {
       serviceType,
-      prefilledTitle: title,
-      prefilledDescription: description,
+      prefilledTitle: englishTitle, // Send English to backend
+      prefilledDescription: englishDescription, // Send English to backend
       prefilledNotes: notes,
+      displayTitle, // For showing to guest
+      displayDescription, // For showing to guest
     });
+  };
+
+  const getItemTranslation = (item) => {
+    // Get translation key for the item
+    const translationKey = `templates.${serviceType}.${item.id}`;
+    return {
+      name: t(`${translationKey}.name`, item.name),
+      description: t(`${translationKey}.description`, item.description),
+    };
   };
 
   const renderTemplate = ({ item }) => {
     const selected = isSelected(item.id);
     const quantity = getQuantity(item.id);
+    const translation = getItemTranslation(item);
 
     return (
       <TouchableOpacity
-        style={[styles.templateCard, selected && styles.selectedCard]}
+        style={[styles.templateCard, selected && styles.selectedCard, I18nManager.isRTL && styles.templateCardRTL]}
         onPress={() => toggleItem(item)}
       >
-        <View style={styles.templateHeader}>
+        <View style={[styles.templateHeader, I18nManager.isRTL && styles.templateHeaderRTL]}>
           <View style={[styles.iconContainer, selected && styles.selectedIcon]}>
             <Ionicons 
               name={item.icon} 
@@ -94,8 +126,8 @@ export default function ServiceTemplateScreen({ route, navigation }) {
             />
           </View>
           <View style={styles.templateInfo}>
-            <Text style={styles.templateName}>{item.name}</Text>
-            <Text style={styles.templateDescription}>{item.description}</Text>
+            <Text style={[styles.templateName, I18nManager.isRTL && styles.textRTL]}>{translation.name}</Text>
+            <Text style={[styles.templateDescription, I18nManager.isRTL && styles.textRTL]}>{translation.description}</Text>
           </View>
           {selected && (
             <Ionicons name="checkmark-circle" size={24} color="#10b981" />
@@ -103,8 +135,8 @@ export default function ServiceTemplateScreen({ route, navigation }) {
         </View>
 
         {selected && (
-          <View style={styles.quantityContainer}>
-            <Text style={styles.quantityLabel}>Quantity:</Text>
+          <View style={[styles.quantityContainer, I18nManager.isRTL && styles.quantityContainerRTL]}>
+            <Text style={[styles.quantityLabel, I18nManager.isRTL && styles.textRTL]}>{t('serviceTemplate.quantity')}:</Text>
             <View style={styles.quantityControls}>
               <TouchableOpacity
                 style={styles.quantityButton}
@@ -126,11 +158,16 @@ export default function ServiceTemplateScreen({ route, navigation }) {
     );
   };
 
+  const getServiceName = () => {
+    const typeKey = serviceType.toLowerCase().replace('_', '');
+    return t(`services.categories.${typeKey}.title`, serviceInfo.name);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{serviceInfo.name}</Text>
-        <Text style={styles.subtitle}>Select items you need</Text>
+      <View style={[styles.header, I18nManager.isRTL && styles.headerRTL]}>
+        <Text style={[styles.title, I18nManager.isRTL && styles.textRTL]}>{getServiceName()}</Text>
+        <Text style={[styles.subtitle, I18nManager.isRTL && styles.textRTL]}>{t('serviceTemplate.selectItems')}</Text>
       </View>
 
       <FlatList
@@ -140,48 +177,58 @@ export default function ServiceTemplateScreen({ route, navigation }) {
         contentContainerStyle={styles.list}
         ListFooterComponent={
           <View style={styles.footer}>
-            <Text style={styles.notesLabel}>Additional Notes (Optional)</Text>
+            <Text style={[styles.notesLabel, I18nManager.isRTL && styles.textRTL]}>{t('serviceTemplate.additionalNotes')}</Text>
             <TextInput
-              style={styles.notesInput}
+              style={[styles.notesInput, I18nManager.isRTL && styles.inputRTL]}
               value={notes}
               onChangeText={setNotes}
-              placeholder="Any special instructions or preferences..."
+              placeholder={t('serviceTemplate.notesPlaceholder')}
               multiline
               numberOfLines={3}
               textAlignVertical="top"
+              textAlign={I18nManager.isRTL ? 'right' : 'left'}
             />
-
-            {selectedItems.length > 0 && (
-              <View style={styles.summary}>
-                <Text style={styles.summaryTitle}>Selected Items:</Text>
-                {selectedItems.map(item => (
-                  <Text key={item.id} style={styles.summaryItem}>
-                    • {item.name} x{item.quantity}
-                  </Text>
-                ))}
-              </View>
-            )}
-
-            <TouchableOpacity
-              style={[styles.continueButton, selectedItems.length === 0 && styles.disabledButton]}
-              onPress={handleContinue}
-              disabled={selectedItems.length === 0}
-            >
-              <Text style={styles.continueButtonText}>
-                Continue ({selectedItems.length} item{selectedItems.length !== 1 ? 's' : ''})
-              </Text>
-              <Ionicons name="arrow-forward" size={20} color="#fff" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.customButton}
-              onPress={() => navigation.navigate('CreateRequest', { serviceType })}
-            >
-              <Text style={styles.customButtonText}>Or create custom request</Text>
-            </TouchableOpacity>
+            {/* Extra space for sticky button */}
+            <View style={{ height: 80 }} />
           </View>
         }
       />
+
+      {/* Sticky Bottom Bar */}
+      {selectedItems.length > 0 && (
+        <View style={styles.stickyBottom}>
+          <View style={styles.selectedSummary}>
+            <View style={styles.summaryBadge}>
+              <Ionicons name="checkmark-circle" size={20} color="#10b981" />
+              <Text style={styles.summaryCount}>
+                {selectedItems.length} {selectedItems.length !== 1 ? t('serviceTemplate.items') : t('serviceTemplate.item')}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.continueButton}
+              onPress={handleContinue}
+            >
+              <Text style={styles.continueButtonText}>
+                {t('serviceTemplate.continue')}
+              </Text>
+              <Ionicons name={I18nManager.isRTL ? "arrow-back" : "arrow-forward"} size={20} color="#fff" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      {/* Floating Custom Request Button */}
+      {selectedItems.length === 0 && (
+        <View style={styles.stickyBottom}>
+          <TouchableOpacity
+            style={styles.customRequestButton}
+            onPress={() => navigation.navigate('CreateRequest', { serviceType })}
+          >
+            <Ionicons name="create-outline" size={20} color="#2563eb" />
+            <Text style={styles.customRequestText}>{t('serviceTemplate.customRequest')}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -197,6 +244,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#e2e8f0',
   },
+  headerRTL: {
+    alignItems: 'flex-end',
+  },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
@@ -206,6 +256,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#64748b',
     marginTop: 5,
+  },
+  textRTL: {
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  inputRTL: {
+    textAlign: 'right',
   },
   list: {
     padding: 20,
@@ -218,6 +275,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#e2e8f0',
   },
+  templateCardRTL: {
+    alignItems: 'flex-end',
+  },
   selectedCard: {
     borderColor: '#2563eb',
     backgroundColor: '#eff6ff',
@@ -226,6 +286,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  templateHeaderRTL: {
+    flexDirection: 'row-reverse',
+  },
   iconContainer: {
     width: 50,
     height: 50,
@@ -233,7 +296,8 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    marginRight: I18nManager.isRTL ? 0 : 12,
+    marginLeft: I18nManager.isRTL ? 12 : 0,
   },
   selectedIcon: {
     backgroundColor: '#2563eb',
@@ -259,6 +323,9 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: '#e2e8f0',
+  },
+  quantityContainerRTL: {
+    flexDirection: 'row-reverse',
   },
   quantityLabel: {
     fontSize: 14,
@@ -287,6 +354,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     marginTop: 10,
+    paddingBottom: 20,
   },
   notesLabel: {
     fontSize: 16,
@@ -303,52 +371,80 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     minHeight: 80,
   },
-  summary: {
+  stickyBottom: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'white',
+    borderTopWidth: 1,
+    borderTopColor: '#e2e8f0',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 10,
+  },
+  selectedSummary: {
+    flexDirection: I18nManager.isRTL ? 'row-reverse' : 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  summaryBadge: {
+    flexDirection: I18nManager.isRTL ? 'row-reverse' : 'row',
+    alignItems: 'center',
     backgroundColor: '#f0fdf4',
-    padding: 15,
-    borderRadius: 8,
-    marginTop: 15,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: '#86efac',
   },
-  summaryTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#166534',
-    marginBottom: 8,
-  },
-  summaryItem: {
+  summaryCount: {
     fontSize: 14,
-    color: '#15803d',
-    marginBottom: 4,
+    fontWeight: '600',
+    color: '#166534',
+    marginLeft: I18nManager.isRTL ? 0 : 6,
+    marginRight: I18nManager.isRTL ? 6 : 0,
   },
   continueButton: {
     backgroundColor: '#2563eb',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 20,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 25,
     flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  disabledButton: {
-    backgroundColor: '#94a3b8',
+    alignItems: 'center',
+    shadowColor: '#2563eb',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
   },
   continueButtonText: {
     color: 'white',
     fontSize: 16,
     fontWeight: 'bold',
-    marginRight: 8,
+    marginRight: I18nManager.isRTL ? 0 : 8,
+    marginLeft: I18nManager.isRTL ? 8 : 0,
   },
-  customButton: {
-    padding: 12,
+  customRequestButton: {
+    backgroundColor: '#eff6ff',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 12,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 10,
-    marginBottom: 20,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
   },
-  customButtonText: {
+  customRequestText: {
     color: '#2563eb',
-    fontSize: 14,
-    textDecorationLine: 'underline',
+    fontSize: 15,
+    fontWeight: '600',
+    marginLeft: I18nManager.isRTL ? 0 : 8,
+    marginRight: I18nManager.isRTL ? 8 : 0,
   },
 });

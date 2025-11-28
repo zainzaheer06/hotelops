@@ -147,7 +147,11 @@ const notificationsSlice = createSlice({
 export const { loginStart, loginSuccess, loginError, logout, updateUser } = authSlice.actions;
 export const { setTasks, addTask, updateTask, removeTask, setFilter, setLoading: setTasksLoading, setError: setTasksError } = tasksSlice.actions;
 export const { setRequests, addRequest, updateRequest, markAsRead, setUnreadCount, setLoading: setRequestsLoading, setError: setRequestsError } = requestsSlice.actions;
-export const { addNotification, markNotificationRead, clearNotifications } = notificationsSlice.actions;
+export const { 
+  addNotification, 
+  markNotificationRead: markNotificationAsRead, 
+  clearNotifications: clearAllNotifications 
+} = notificationsSlice.actions;
 
 export const store = configureStore({
   reducer: {

@@ -52,6 +52,7 @@ class GuestRequest(db.Model):
             'request_number': self.request_number,
             'guest_id': self.guest_id,
             'room_id': self.room_id,
+            'room_number': self.room.number if self.room else None,
             'type': self.type.value,
             'status': self.status.value,
             'title': self.title,
@@ -66,5 +67,13 @@ class GuestRequest(db.Model):
             'requested_for': self.requested_for.isoformat() if self.requested_for else None,
             'guest_rating': self.guest_rating,
             'guest_feedback': self.guest_feedback,
-            'staff_notes': self.staff_notes
+            'staff_notes': self.staff_notes,
+            'room': {
+                'id': self.room.id,
+                'number': self.room.number
+            } if self.room else None,
+            'guest': {
+                'id': self.guest.id,
+                'name': f"{self.guest.user.first_name} {self.guest.user.last_name}" if self.guest and self.guest.user else None
+            } if self.guest else None
         }

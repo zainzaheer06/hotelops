@@ -65,7 +65,15 @@ export default function LoginScreen({ navigation }) {
         text2: `Logged in as ${data.user.first_name}`,
       });
       
-      navigation.replace('Home');
+      // Route based on role
+      const userRole = data.user.role;
+      if (userRole === 'manager') {
+        navigation.replace('ManagerDashboard');
+      } else if (userRole === 'housekeeping_supervisor' || userRole === 'maintenance_supervisor') {
+        navigation.replace('SupervisorDashboard');
+      } else {
+        navigation.replace('Home');
+      }
     } catch (error) {
       dispatch(loginError(error.message));
       Toast.show({

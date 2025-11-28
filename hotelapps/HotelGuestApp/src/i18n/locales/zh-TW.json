@@ -1,0 +1,275 @@
+{
+  "languageSelection": {
+    "title": "選擇您的語言",
+    "subtitle": "選擇您的首選語言",
+    "continue": "繼續",
+    "footerText": "您可以稍後在設定中更改語言"
+  },
+  "login": {
+    "title": "歡迎回來",
+    "subtitle": "登入以訪問酒店服務",
+    "email": "電子郵件地址",
+    "emailPlaceholder": "輸入您的電子郵件",
+    "password": "密碼",
+    "passwordPlaceholder": "輸入您的密碼",
+    "signIn": "登入",
+    "forgotPassword": "忘記密碼？",
+    "noAccount": "沒有帳戶？",
+    "signUp": "註冊",
+    "errors": {
+      "invalidEmail": "請輸入有效的電子郵件地址",
+      "invalidCredentials": "電子郵件或密碼無效",
+      "networkError": "網絡錯誤。請重試。",
+      "serverError": "伺服器錯誤。請稍後重試。"
+    }
+  },
+  "home": {
+    "welcome": "歡迎",
+    "greeting": "您好，{{name}}！",
+    "roomNumber": "房間 {{number}}",
+    "quickActions": "快速操作",
+    "requestService": "請求服務",
+    "myRequests": "我的請求",
+    "viewServices": "查看所有服務",
+    "settings": "設定"
+  },
+  "services": {
+    "title": "酒店服務",
+    "subtitle": "今天我們能為您做什麼？",
+    "categories": {
+      "housekeeping": {
+        "title": "客房服務",
+        "description": "房間清潔、毛巾和設施"
+      },
+      "roomService": {
+        "title": "送餐服務",
+        "description": "食品和飲料送到您的房間"
+      },
+      "maintenance": {
+        "title": "維修服務",
+        "description": "技術問題和維修"
+      },
+      "concierge": {
+        "title": "禮賓服務",
+        "description": "當地推薦和協助"
+      },
+      "restaurant": {
+        "title": "餐廳",
+        "description": "餐廳預訂"
+      },
+      "spa": {
+        "title": "水療和健康",
+        "description": "水療護理和健身房使用"
+      },
+      "transport": {
+        "title": "交通",
+        "description": "出租車、班車和租車"
+      },
+      "other": {
+        "title": "其他服務",
+        "description": "其他請求"
+      }
+    }
+  },
+  "serviceTemplate": {
+    "selectItems": "選擇您需要的項目",
+    "additionalNotes": "附加說明（可選）",
+    "notesPlaceholder": "任何特殊說明或偏好...",
+    "selectedItems": "已選項目",
+    "quantity": "數量",
+    "continue": "繼續",
+    "item": "項目",
+    "items": "項目",
+    "customRequest": "或創建自定義請求",
+    "selectAtLeastOne": "請至少選擇一個項目",
+    "more": "更多",
+    "itemsRequested": "請求的項目"
+  },
+  "templates": {
+    "room_service": {
+      "water": { "name": "瓶裝水", "description": "瓶裝水（500毫升）" },
+      "coffee": { "name": "咖啡和茶", "description": "熱飲配牛奶和糖" },
+      "breakfast": { "name": "歐陸式早餐", "description": "吐司、雞蛋、果汁和咖啡" },
+      "snacks": { "name": "小吃", "description": "薯片、餅乾和堅果" },
+      "sandwich": { "name": "三明治", "description": "雞肉、蔬菜或奶酪可選" },
+      "fruits": { "name": "新鮮水果", "description": "時令水果拼盤" }
+    },
+    "housekeeping": {
+      "towels": { "name": "額外毛巾", "description": "浴巾和手巾" },
+      "bedsheets": { "name": "乾淨床單", "description": "乾淨的床上用品" },
+      "pillows": { "name": "額外枕頭", "description": "柔軟的枕頭" },
+      "blanket": { "name": "額外毯子", "description": "溫暖的毯子" },
+      "toiletries": { "name": "洗漱用品", "description": "洗髮水、肥皂、牙膏" },
+      "cleaning": { "name": "房間清潔", "description": "全面的房間清潔服務" }
+    },
+    "maintenance": {
+      "ac": { "name": "空調不工作", "description": "空調問題" },
+      "tv": { "name": "電視問題", "description": "電視不工作" },
+      "wifi": { "name": "WiFi問題", "description": "互聯網連接問題" },
+      "plumbing": { "name": "管道問題", "description": "水龍頭、淋浴或馬桶問題" },
+      "electrical": { "name": "電氣問題", "description": "燈光或電源插座" },
+      "door": { "name": "門/鎖問題", "description": "門或鎖不工作" }
+    },
+    "concierge": {
+      "taxi": { "name": "預訂出租車", "description": "安排出租車服務" },
+      "restaurant": { "name": "餐廳預訂", "description": "在當地餐廳預訂桌位" },
+      "tour": { "name": "城市遊覽", "description": "預訂導遊城市遊覽" },
+      "directions": { "name": "方向", "description": "獲取到某個地點的方向" },
+      "recommendations": { "name": "當地推薦", "description": "參觀、用餐、購物的地方" },
+      "tickets": { "name": "活動門票", "description": "預訂活動門票" }
+    },
+    "restaurant": {
+      "breakfast": { "name": "早餐預訂", "description": "預訂早餐桌位" },
+      "lunch": { "name": "午餐預訂", "description": "預訂午餐桌位" },
+      "dinner": { "name": "晚餐預訂", "description": "預訂晚餐桌位" },
+      "special": { "name": "特殊場合", "description": "生日、週年紀念慶祝" }
+    },
+    "spa": {
+      "massage": { "name": "按摩", "description": "放鬆按摩療法" },
+      "facial": { "name": "面部護理", "description": "皮膚護理面部" },
+      "gym": { "name": "健身房使用", "description": "進入健身中心" },
+      "pool": { "name": "游泳池使用", "description": "進入游泳池" },
+      "sauna": { "name": "桑拿", "description": "桑拿療程" }
+    },
+    "transport": {
+      "airport": { "name": "機場接送", "description": "接機或送機" },
+      "taxi": { "name": "出租車服務", "description": "預訂出租車" },
+      "rental": { "name": "租車", "description": "租一輛車" },
+      "shuttle": { "name": "酒店班車", "description": "免費班車服務" }
+    }
+  },
+  "serviceTemplates": {
+    "housekeeping": {
+      "title": "客房服務",
+      "items": {
+        "extraTowels": "額外毛巾",
+        "extraBedSheets": "額外床單",
+        "extraPillows": "額外枕頭",
+        "toiletries": "洗漱用品",
+        "roomCleaning": "房間清潔",
+        "makeupRoom": "整理房間",
+        "turndownService": "夜床服務",
+        "laundryService": "洗衣服務"
+      }
+    },
+    "roomService": {
+      "title": "送餐服務",
+      "items": {
+        "breakfast": "早餐",
+        "lunch": "午餐",
+        "dinner": "晚餐",
+        "snacks": "小吃",
+        "beverages": "飲料",
+        "coffee": "咖啡/茶",
+        "water": "瓶裝水",
+        "iceBucket": "冰桶"
+      }
+    },
+    "maintenance": {
+      "title": "維修服務",
+      "items": {
+        "acNotWorking": "空調問題",
+        "tvNotWorking": "電視不工作",
+        "lightBulb": "更換燈泡",
+        "plumbing": "管道問題",
+        "electrical": "電氣問題",
+        "heating": "供暖問題",
+        "wifi": "WiFi問題",
+        "safe": "保險箱問題"
+      }
+    }
+  },
+  "createRequest": {
+    "title": "新服務請求",
+    "serviceType": "服務類型",
+    "selectService": "選擇服務",
+    "requestTitle": "請求標題",
+    "titlePlaceholder": "簡要描述",
+    "description": "描述",
+    "descriptionPlaceholder": "請提供有關您請求的詳細信息",
+    "specialInstructions": "特殊說明",
+    "instructionsPlaceholder": "任何特殊說明或偏好",
+    "urgency": "緊急程度",
+    "normal": "普通",
+    "urgent": "緊急",
+    "submitRequest": "提交請求",
+    "submitting": "提交中...",
+    "success": "請求提交成功！",
+    "error": "提交請求失敗。請重試。"
+  },
+  "requests": {
+    "title": "我的請求",
+    "noRequests": "暫無請求",
+    "noRequestsDesc": "您的服務請求將顯示在這裡",
+    "status": {
+      "pending": "待處理",
+      "acknowledged": "已確認",
+      "in_progress": "進行中",
+      "completed": "已完成",
+      "cancelled": "已取消"
+    },
+    "requestNumber": "請求 #{{number}}",
+    "createdAt": "創建於 {{date}}",
+    "viewDetails": "查看詳情"
+  },
+  "requestDetail": {
+    "title": "請求詳情",
+    "requestNumber": "請求編號",
+    "status": "狀態",
+    "type": "服務類型",
+    "room": "房間",
+    "createdAt": "創建時間",
+    "description": "描述",
+    "specialInstructions": "特殊說明",
+    "assignedTo": "分配給",
+    "staffNotes": "員工備註",
+    "noNotes": "暫無備註",
+    "rating": "評價服務",
+    "feedback": "反饋",
+    "submitFeedback": "提交反饋",
+    "thankYou": "感謝您的反饋！"
+  },
+  "settings": {
+    "title": "設定",
+    "language": "語言",
+    "changeLanguage": "更改語言",
+    "currentLanguage": "當前語言",
+    "profile": "個人資料",
+    "notifications": "通知",
+    "about": "關於",
+    "logout": "登出",
+    "logoutConfirm": "您確定要登出嗎？",
+    "cancel": "取消",
+    "confirm": "確認"
+  },
+  "common": {
+    "loading": "載入中...",
+    "error": "錯誤",
+    "success": "成功",
+    "retry": "重試",
+    "close": "關閉",
+    "save": "儲存",
+    "cancel": "取消",
+    "delete": "刪除",
+    "edit": "編輯",
+    "back": "返回",
+    "next": "下一步",
+    "done": "完成",
+    "ok": "確定",
+    "yes": "是",
+    "no": "否"
+  },
+  "notifications": {
+    "newRequest": "新服務請求已創建",
+    "requestUpdated": "您的請求已更新",
+    "requestCompleted": "您的請求已完成",
+    "staffAssigned": "員工已分配到您的請求"
+  },
+  "errors": {
+    "networkError": "網絡錯誤。請檢查您的連接。",
+    "serverError": "伺服器錯誤。請稍後重試。",
+    "unauthorized": "會話已過期。請重新登入。",
+    "notFound": "未找到資源。",
+    "validationError": "請檢查您的輸入並重試。"
+  }
+}

@@ -152,6 +152,46 @@ class ApiService {
   async getStats() {
     return await this.request('/staff/stats');
   }
+
+  async getManagerStats() {
+    return await this.request('/staff/manager/stats');
+  }
+
+  async getSupervisorStats() {
+    return await this.request('/staff/supervisor/stats');
+  }
+
+  // Supervisor endpoints
+  async getUnassignedRooms() {
+    return await this.request('/staff/manager/rooms');
+  }
+
+  async getStaffList() {
+    return await this.request('/staff/manager/staff');
+  }
+
+  async assignRooms(assignments) {
+    return await this.request('/supervisor/assign-rooms', {
+      method: 'POST',
+      body: JSON.stringify({ assignments }),
+    });
+  }
+
+  async autoAssignRooms() {
+    return await this.request('/supervisor/auto-assign', {
+      method: 'POST',
+    });
+  }
+
+  async getTodaysAssignments() {
+    return await this.request('/supervisor/assignments/today');
+  }
+
+  async toggleAvailability() {
+    return await this.request('/staff/toggle-availability', {
+      method: 'POST',
+    });
+  }
 }
 
 export const apiService = new ApiService();

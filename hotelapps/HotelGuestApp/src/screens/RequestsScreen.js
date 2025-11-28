@@ -7,8 +7,10 @@ import {
   StyleSheet,
   RefreshControl,
   SafeAreaView,
+  I18nManager,
 } from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/api';
 import { setUserRequests, setLoading } from '../store/store';
@@ -16,6 +18,7 @@ import { setUserRequests, setLoading } from '../store/store';
 export default function RequestsScreen() {
   const { userRequests, loading } = useSelector((state) => state.requests);
   const dispatch = useDispatch();
+  const { t } = useTranslation();
 
   useEffect(() => {
     loadRequests();
@@ -56,9 +59,9 @@ export default function RequestsScreen() {
   };
 
   const renderRequest = ({ item }) => (
-    <View style={styles.requestCard}>
-      <View style={styles.requestHeader}>
-        <Text style={styles.requestTitle}>{item.title}</Text>
+    <View style={[styles.requestCard, I18nManager.isRTL && styles.requestCardRTL]}>
+      <View style={[styles.requestHeader, I18nManager.isRTL && styles.requestHeaderRTL]}>
+        <Text style={[styles.requestTitle, I18nManager.isRTL && styles.textRTL]}>{item.title}</Text>
         <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
           <Ionicons 
             name={getStatusIcon(item.status)} 
@@ -67,22 +70,22 @@ export default function RequestsScreen() {
             style={styles.statusIcon}
           />
           <Text style={styles.statusText}>
-            {item.status.replace('_', ' ').toUpperCase()}
+            {t(`requests.status.${item.status}`).toUpperCase()}
           </Text>
         </View>
       </View>
 
-      <Text style={styles.requestType}>
+      <Text style={[styles.requestType, I18nManager.isRTL && styles.textRTL]}>
         {item.type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
       </Text>
 
-      <Text style={styles.requestDescription} numberOfLines={2}>
+      <Text style={[styles.requestDescription, I18nManager.isRTL && styles.textRTL]} numberOfLines={2}>
         {item.description}
       </Text>
 
-      <View style={styles.requestFooter}>
-        <Text style={styles.requestDate}>
-          {new Date(item.created_at).toLocaleDateString('en-US', {
+      <View style={[styles.requestFooter, I18nManager.isRTL && styles.requestFooterRTL]}>
+        <Text style={[styles.requestDate, I18nManager.isRTL && styles.textRTL]}>
+          {new Date(item.created_at).toLocaleDateString(undefined, {
             month: 'short',
             day: 'numeric',
             hour: '2-digit',
@@ -90,7 +93,7 @@ export default function RequestsScreen() {
           })}
         </Text>
         
-        <Text style={styles.requestNumber}>#{item.request_number}</Text>
+        <Text style={[styles.requestNumber, I18nManager.isRTL && styles.textRTL]}>#{item.request_number}</Text>
       </View>
 
       {item.status === 'completed' && !item.guest_rating && (
@@ -99,7 +102,7 @@ export default function RequestsScreen() {
           onPress={() => handleRateService(item)}
         >
           <Ionicons name="star" size={16} color="#f59e0b" />
-          <Text style={styles.rateButtonText}>Rate Service</Text>
+          <Text style={styles.rateButtonText}>{t('requestDetail.rating')}</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -113,9 +116,11 @@ export default function RequestsScreen() {
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
       <Ionicons name="clipboard" size={64} color="#94a3b8" />
-      <Text style={styles.emptyTitle}>No Requests Yet</Text>
-      <Text style={styles.emptyText}>
-        Your service requests will appear here once you make them.
+      <Text style={[styles.emptyTitle, I18nManager.isRTL && styles.textRTL]}>
+        {t('requests.noRequests')}
+      </Text>
+      <Text style={[styles.emptyText, I18nManager.isRTL && styles.textRTL]}>
+        {t('requests.noRequestsDesc')}
       </Text>
     </View>
   );
@@ -161,11 +166,17 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
   },
+  requestCardRTL: {
+    alignItems: 'flex-end',
+  },
   requestHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: 8,
+  },
+  requestHeaderRTL: {
+    flexDirection: 'row-reverse',
   },
   requestTitle: {
     fontSize: 16,
@@ -205,6 +216,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  requestFooterRTL: {
+    flexDirection: 'row-reverse',
+  },
+  textRTL: {
+    textAlign: 'right',
+    writingDirection: 'rtl',
   },
   requestDate: {
     fontSize: 12,

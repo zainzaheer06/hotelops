@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   ScrollView,
   SafeAreaView,
   Alert,
+  Switch,
 } from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,10 +15,72 @@ import { apiService } from '../services/api';
 import { logout } from '../store/store';
 import { getInitials } from '../utils/helpers';
 import { NotificationService } from '../services/notificationService';
+import Toast from 'react-native-toast-message';
 
 export default function ProfileScreen({ navigation }) {
   const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
+  const [isAvailable, setIsAvailable] = useState(true);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // Load current availability status
+    loadAvailability();
+    
+    // Listen for availability changes from Socket.IO
+    try {
+      const socket = NotificationService.getSocket();
+      if (socket) {
+        socket.on('staff_availability_changed', handleAvailabilityChange);
+        
+        return () => {
+          socket.off('staff_availability_changed', handleAvailabilityChange);
+        };
+      }
+    } catch (error) {
+      console.log('Socket not available:', error);
+    }
+  }, []);
+
+  const handleAvailabilityChange = (data) => {
+    // Update if it's for this user
+    if (data.staff_id === user?.id) {
+      setIsAvailable(data.is_available);
+    }
+  };
+
+  const loadAvailability = async () => {
+    try {
+      const profile = await apiService.getProfile();
+      setIsAvailable(profile.is_available !== false);
+    } catch (error) {
+      console.error('Load availability error:', error);
+    }
+  };
+
+  const toggleAvailability = async (value) => {
+    setLoading(true);
+    try {
+      const response = await apiService.toggleAvailability();
+      setIsAvailable(response.is_available);
+      
+      Toast.show({
+        type: 'success',
+        text1: response.is_available ? 'You are now Active' : 'You are now Inactive',
+        text2: response.is_available ? 'You can receive task assignments' : 'You will not receive new tasks',
+      });
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to update availability',
+      });
+      // Revert the switch
+      setIsAvailable(!value);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -105,6 +168,38 @@ export default function ProfileScreen({ navigation }) {
               </Text>
             </View>
           </View>
+        </View>
+
+        {/* Availability Toggle */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Work Status</Text>
+          
+          <View style={styles.availabilityCard}>
+            <View style={styles.availabilityHeader}>
+              <View style={[styles.statusDot, { backgroundColor: isAvailable ? '#10b981' : '#ef4444' }]} />
+              <View style={styles.availabilityInfo}>
+                <Text style={styles.availabilityTitle}>
+                  {isAvailable ? 'Active - Ready for Tasks' : 'Inactive - Not Available'}
+                </Text>
+                <Text style={styles.availabilitySubtitle}>
+                  {isAvailable 
+                    ? 'You can receive task assignments' 
+                    : 'Toggle ON to start receiving tasks'}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={isAvailable}
+              onValueChange={toggleAvailability}
+              disabled={loading}
+              trackColor={{ false: '#cbd5e1', true: '#86efac' }}
+              thumbColor={isAvailable ? '#10b981' : '#f1f5f9'}
+            />
+          </View>
+          
+          <Text style={styles.availabilityNote}>
+            💡 Turn this ON at the start of your shift to receive task assignments
+          </Text>
         </View>
 
         {/* Actions */}
@@ -252,5 +347,45 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#94a3b8',
     padding: 20,
+  },
+  availabilityCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#f8fafc',
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#e2e8f0',
+  },
+  availabilityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 12,
+  },
+  statusDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+  },
+  availabilityInfo: {
+    flex: 1,
+  },
+  availabilityTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1e293b',
+    marginBottom: 4,
+  },
+  availabilitySubtitle: {
+    fontSize: 14,
+    color: '#64748b',
+  },
+  availabilityNote: {
+    fontSize: 14,
+    color: '#64748b',
+    marginTop: 12,
+    fontStyle: 'italic',
   },
 });

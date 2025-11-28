@@ -107,51 +107,65 @@ class NotificationServiceClass {
       console.log('Socket disconnected');
     });
 
-    // Listen for new tasks
-    this.socket.on('new_task', (data) => {
-      console.log('New task received:', data);
-      const task = {
-        id: data.task_id || data.id,
-        title: data.title,
-        description: data.description,
-        type: data.type,
-        status: data.status || 'acknowledged',
-        room: { number: data.room_number }
-      };
-      store.dispatch(addTask(task));
-      
-      // Show detailed notification
-      const notificationTitle = 'New Task Assigned';
-      const notificationBody = `${data.title} - Room ${data.room_number}`;
-      this.showNotification(notificationTitle, notificationBody, { type: 'task', id: task.id });
-    });
-
     // Listen for task updates
     this.socket.on('task_updated', (data) => {
-      console.log('Task updated:', data);
-      store.dispatch(updateTask(data.task));
+      console.log('🔄 Task updated:', data);
+      // Update task in store with the correct data structure
+      const taskUpdate = {
+        id: data.task_id,
+        status: data.status,
+        ...(data.staff_name && { updated_by: data.staff_name }),
+      };
+      store.dispatch(updateTask(taskUpdate));
     });
 
-    // Listen for new guest requests
-    this.socket.on('new_guest_request', (data) => {
-      console.log('New guest request:', data);
-      store.dispatch(addRequest(data.request));
-      this.showNotification('New Guest Request', data.request.title, { type: 'request', id: data.request.id });
-    });
-
-    // Listen for request updates
-    this.socket.on('request_updated', (data) => {
-      console.log('Request updated:', data);
-      store.dispatch(updateRequest(data.request));
+    // Listen for new tasks (from backend)
+    this.socket.on('new_task', (data) => {
+      console.log('🆕 New task received:', data);
+      const currentUserId = store.getState().auth.user?.id;
+      
+      // Check if task is for current user
+      if (data.assigned_to_id === currentUserId || data.assignee_id === currentUserId) {
+        const task = {
+          id: data.task_id || data.id || data.request_id,
+          title: data.title,
+          description: data.description || '',
+          type: data.type,
+          status: data.status || 'acknowledged',
+          priority: data.priority || 'normal',
+          created_at: data.created_at || new Date().toISOString(),
+          room: data.room || (data.room_number ? { number: data.room_number, id: data.room_id } : null),
+          guest: data.guest || null,
+          scheduled_time: data.scheduled_time || null,
+        };
+        
+        store.dispatch(addTask(task));
+        
+        // Show notification
+        const notification = {
+          id: Date.now(),
+          title: '🔔 New Task',
+          message: `${data.title}`,
+          type: 'task',
+          timestamp: new Date().toISOString(),
+          read: false,
+          data: { type: 'task', id: task.id },
+        };
+        store.dispatch(addNotification(notification));
+        this.showNotification('New Task', `${data.title} - Room ${data.room_number || 'N/A'}`, { type: 'task', id: task.id });
+      }
     });
 
     // Listen for request assignments
     this.socket.on('request_assigned', (data) => {
-      console.log('Request assigned:', data);
+      console.log('🔔 Request assigned:', data);
       
       // Check if this assignment is for the current user
       const currentUserId = store.getState().auth.user?.id;
+      console.log('Current user ID:', currentUserId, 'Assigned to:', data.assigned_to_id);
+      
       if (data.assigned_to_id === currentUserId) {
+        console.log('✅ Task is for current user, adding to store');
         // Create task from assignment with full details
         const task = {
           id: data.request_id,
@@ -165,27 +179,45 @@ class NotificationServiceClass {
             id: data.room_id,
             number: data.room_number 
           },
-          guest: data.guest || null
+          guest: data.guest || null,
+          scheduled_time: data.scheduled_time || null,
         };
         
         // Add task to store
         store.dispatch(addTask(task));
         
-        // Show detailed notification
-        const notificationTitle = 'New Task Assigned';
-        const notificationBody = `${data.title} - Room ${data.room_number}`;
-        this.showNotification(notificationTitle, notificationBody, { type: 'task', id: data.request_id });
+        // Add to notifications with full details
+        const notification = {
+          id: Date.now(),
+          title: '✅ Task Assigned to You',
+          message: `${data.title} - Assigned by ${data.assigned_by}`,
+          type: 'assignment',
+          timestamp: new Date().toISOString(),
+          read: false,
+          data: { type: 'task', id: data.request_id },
+          details: {
+            room: data.room_number,
+            priority: data.priority,
+            guest: data.guest?.name,
+            scheduled_time: data.scheduled_time,
+          }
+        };
+        store.dispatch(addNotification(notification));
         
-        // Trigger a refresh of tasks list
-        console.log('Task added to store, should appear in My Tasks');
+        // Show device notification with details
+        let notificationBody = `${data.title} - Room ${data.room_number}`;
+        if (data.priority === 'urgent') notificationBody += ' (URGENT)';
+        if (data.scheduled_time) {
+          const time = new Date(data.scheduled_time).toLocaleTimeString(undefined, {
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+          notificationBody += ` - Scheduled: ${time}`;
+        }
+        this.showNotification('New Task Assigned', notificationBody, { type: 'task', id: data.request_id });
+        
+        console.log('✅ Task added to store and notification sent');
       }
-    });
-
-    // Listen for general notifications
-    this.socket.on('notification', (data) => {
-      console.log('Notification received:', data);
-      store.dispatch(addNotification(data));
-      this.showNotification(data.title, data.message, data.data);
     });
   }
 
@@ -199,6 +231,10 @@ class NotificationServiceClass {
       },
       trigger: null, // Show immediately
     });
+  }
+
+  getSocket() {
+    return this.socket;
   }
 
   disconnectSocket() {

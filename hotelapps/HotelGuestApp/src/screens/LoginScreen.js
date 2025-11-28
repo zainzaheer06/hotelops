@@ -8,23 +8,30 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  I18nManager,
 } from 'react-native';
 import { useDispatch } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import { apiService } from '../services/api';
 import { loginStart, loginSuccess, loginError } from '../store/store';
 import Toast from 'react-native-toast-message';
+import { LANGUAGES } from '../i18n';
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const dispatch = useDispatch();
+  const { t, i18n } = useTranslation();
+
+  // Get current language info
+  const currentLang = LANGUAGES.find(lang => lang.code === i18n.language) || LANGUAGES[0];
 
   const handleLogin = async () => {
     if (!email || !password) {
       Toast.show({
         type: 'error',
-        text1: 'Error',
-        text2: 'Please enter email and password',
+        text1: t('common.error'),
+        text2: t('login.errors.invalidEmail'),
       });
       return;
     }
@@ -37,8 +44,8 @@ export default function LoginScreen({ navigation }) {
       
       Toast.show({
         type: 'success',
-        text1: 'Success',
-        text2: 'Login successful!',
+        text1: t('common.success'),
+        text2: t('common.success'),
       });
       
       navigation.replace('Home');
@@ -46,10 +53,14 @@ export default function LoginScreen({ navigation }) {
       dispatch(loginError(error.message));
       Toast.show({
         type: 'error',
-        text1: 'Login Failed',
-        text2: error.message,
+        text1: t('common.error'),
+        text2: t('login.errors.invalidCredentials'),
       });
     }
+  };
+
+  const handleChangeLanguage = () => {
+    navigation.navigate('LanguageSelection', { fromSettings: false });
   };
 
   return (
@@ -57,33 +68,52 @@ export default function LoginScreen({ navigation }) {
       style={styles.container} 
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
+      {/* Language Selector Button */}
+      <TouchableOpacity 
+        style={styles.languageButton}
+        onPress={handleChangeLanguage}
+      >
+        <Text style={styles.languageFlag}>{currentLang.flag}</Text>
+        <Text style={styles.languageText}>{currentLang.nativeName}</Text>
+      </TouchableOpacity>
+
       <View style={styles.form}>
-        <Text style={styles.title}>Welcome to Hotel Services</Text>
-        <Text style={styles.subtitle}>Login to access hotel services</Text>
+        <Text style={styles.title}>{t('login.title')}</Text>
+        <Text style={styles.subtitle}>{t('login.subtitle')}</Text>
         
         <TextInput
-          style={styles.input}
-          placeholder="Email"
+          style={[styles.input, I18nManager.isRTL && styles.inputRTL]}
+          placeholder={t('login.emailPlaceholder')}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
           autoCapitalize="none"
+          textAlign={I18nManager.isRTL ? 'right' : 'left'}
         />
         
         <TextInput
-          style={styles.input}
-          placeholder="Password"
+          style={[styles.input, I18nManager.isRTL && styles.inputRTL]}
+          placeholder={t('login.passwordPlaceholder')}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
+          textAlign={I18nManager.isRTL ? 'right' : 'left'}
         />
         
         <TouchableOpacity style={styles.button} onPress={handleLogin}>
-          <Text style={styles.buttonText}>Login</Text>
+          <Text style={styles.buttonText}>{t('login.signIn')}</Text>
         </TouchableOpacity>
         
+        <View style={styles.guestInfoBox}>
+          <Text style={styles.guestInfoTitle}>🏨 Guest Login</Text>
+          <Text style={styles.guestInfoText}>
+            Use your email address for both username and password.{'\n'}
+            Your account is activated when you check in at the front desk.
+          </Text>
+        </View>
+        
         <Text style={styles.demoText}>
-          Demo Login: Use your guest credentials provided at check-in
+          Demo: guest1@example.com / guest123
         </Text>
       </View>
     </KeyboardAvoidingView>
@@ -95,6 +125,32 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8fafc',
     justifyContent: 'center',
+  },
+  languageButton: {
+    position: 'absolute',
+    top: 50,
+    right: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'white',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 25,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    zIndex: 10,
+  },
+  languageFlag: {
+    fontSize: 24,
+    marginRight: 8,
+  },
+  languageText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1e293b',
   },
   form: {
     padding: 20,
@@ -128,6 +184,9 @@ const styles = StyleSheet.create({
     marginBottom: 15,
     fontSize: 16,
   },
+  inputRTL: {
+    textAlign: 'right',
+  },
   button: {
     backgroundColor: '#2563eb',
     padding: 15,
@@ -139,6 +198,27 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  guestInfoBox: {
+    backgroundColor: '#eff6ff',
+    padding: 16,
+    borderRadius: 12,
+    marginTop: 20,
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  guestInfoTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#1e40af',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  guestInfoText: {
+    fontSize: 13,
+    color: '#1e40af',
+    textAlign: 'center',
+    lineHeight: 20,
   },
   demoText: {
     textAlign: 'center',

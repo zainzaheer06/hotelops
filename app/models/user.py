@@ -25,7 +25,9 @@ class User(db.Model):
     role = db.Column(db.Enum(UserRole), nullable=False)
     property_id = db.Column(db.Integer, db.ForeignKey('properties.id'), nullable=True)
     is_active = db.Column(db.Boolean, default=True)
+    is_available = db.Column(db.Boolean, default=True)  # For staff availability toggle
     last_login = db.Column(db.DateTime)
+    last_active_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -105,6 +107,7 @@ class Guest(db.Model):
             'check_in_date': self.check_in_date.isoformat(),
             'check_out_date': self.check_out_date.isoformat(),
             'room_id': self.room_id,
+            'room': {'number': self.room.number, 'id': self.room.id} if self.room else None,
             'preferences': self.preferences,
             'special_requests': self.special_requests
         }

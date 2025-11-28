@@ -158,6 +158,35 @@
         let notificationCount = 0;
         const API_BASE = '/api/v1';
         
+        // LocalStorage helpers for notifications
+        function getReadNotifications() {
+            const read = localStorage.getItem('readNotifications');
+            return read ? JSON.parse(read) : [];
+        }
+        
+        function markNotificationAsReadInStorage(notificationId) {
+            const read = getReadNotifications();
+            if (!read.includes(notificationId)) {
+                read.push(notificationId);
+                localStorage.setItem('readNotifications', JSON.stringify(read));
+            }
+        }
+        
+        function isNotificationRead(notificationId) {
+            return getReadNotifications().includes(notificationId);
+        }
+        
+        function clearOldReadNotifications() {
+            // Clear read notifications older than 7 days
+            const read = getReadNotifications();
+            const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+            const filtered = read.filter(id => {
+                const timestamp = parseInt(id.split('_').pop());
+                return timestamp > sevenDaysAgo;
+            });
+            localStorage.setItem('readNotifications', JSON.stringify(filtered));
+        }
+        
         // Get JWT token from localStorage
         function getToken() {
             return localStorage.getItem('access_token');
@@ -236,6 +265,111 @@
 
             socket.on('disconnect', function() {
                 console.log('Disconnected from server');
+            });
+
+            // Listen for task completions
+            socket.on('task_updated', function(data) {
+                console.log('✅ Task updated received:', data);
+                if (data.status === 'completed') {
+                    console.log('✅ Task is completed, adding notification');
+                    const notificationId = `task_${data.task_id}_${Date.now()}`;
+                    
+                    // Check if already read
+                    if (isNotificationRead(notificationId)) {
+                        console.log('Notification already read, skipping');
+                        return;
+                    }
+                    
+                    const notification = {
+                        id: notificationId,
+                        title: '✓ Task Completed',
+                        message: `${data.staff_name} completed: ${data.title} (Room ${data.room_number || 'N/A'})`,
+                        created_at: new Date().toISOString(),
+                        type: 'success',
+                        task_id: data.task_id
+                    };
+                    
+                    // Add to notification panel
+                    const notificationList = document.getElementById('notification-list');
+                    if (notificationList) {
+                        // Remove "no notifications" message if exists
+                        const emptyMsg = notificationList.querySelector('.text-center');
+                        if (emptyMsg) emptyMsg.remove();
+                        
+                        const notificationElement = document.createElement('div');
+                        notificationElement.className = 'bg-green-50 border-l-4 border-green-500 p-4 rounded mb-2 cursor-pointer hover:bg-green-100 transition-colors';
+                        notificationElement.setAttribute('data-notification-id', notificationId);
+                        notificationElement.onclick = function() {
+                            window.location.href = `/web/front-office/guest-requests/${data.task_id}`;
+                        };
+                        notificationElement.innerHTML = `
+                            <div class="flex justify-between items-start">
+                                <div class="flex-1">
+                                    <div class="text-sm font-medium text-gray-900">${notification.title}</div>
+                                    <div class="text-sm text-gray-600 mt-1">${notification.message}</div>
+                                    <div class="text-xs text-gray-500 mt-2">Just now • Click to view request</div>
+                                </div>
+                                <button onclick="event.stopPropagation(); markNotificationAsReadInStorage('${notificationId}'); this.parentElement.parentElement.remove(); notificationCount--; updateNotificationBadge();" class="text-gray-400 hover:text-gray-600 ml-2">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        `;
+                        notificationList.insertBefore(notificationElement, notificationList.firstChild);
+                        notificationCount++;
+                        updateNotificationBadge();
+                        console.log('✅ Notification added to panel, count:', notificationCount);
+                    } else {
+                        console.error('❌ Notification list element not found');
+                    }
+                    
+                    // Show toast
+                    showToast('success', 'Task Completed', `${data.title} - Room ${data.room_number || 'N/A'}`);
+                }
+            });
+            
+            // Listen for new guest requests
+            socket.on('new_guest_request', function(data) {
+                console.log('🔔 New guest request received:', data);
+                const notificationId = `request_${data.id || data.request_id}_${Date.now()}`;
+                
+                // Check if already read
+                if (isNotificationRead(notificationId)) {
+                    return;
+                }
+                
+                const requestId = data.id || data.request_id;
+                const roomNumber = data.room_number || data.room?.number || 'N/A';
+                
+                const notificationList = document.getElementById('notification-list');
+                if (notificationList) {
+                    // Remove "no notifications" message if exists
+                    const emptyMsg = notificationList.querySelector('.text-center');
+                    if (emptyMsg) emptyMsg.remove();
+                    
+                    const notificationElement = document.createElement('div');
+                    notificationElement.className = 'bg-blue-50 border-l-4 border-blue-500 p-4 rounded mb-2 cursor-pointer hover:bg-blue-100 transition-colors';
+                    notificationElement.setAttribute('data-notification-id', notificationId);
+                    notificationElement.onclick = function() {
+                        window.location.href = `/web/front-office/guest-requests/${requestId}`;
+                    };
+                    notificationElement.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="text-sm font-medium text-gray-900">🔔 New Guest Request</div>
+                                <div class="text-sm text-gray-600 mt-1">${data.title || 'New request'} (Room ${roomNumber})</div>
+                                <div class="text-xs text-gray-500 mt-2">Just now • Click to view request</div>
+                            </div>
+                            <button onclick="event.stopPropagation(); markNotificationAsReadInStorage('${notificationId}'); this.parentElement.parentElement.remove(); notificationCount--; updateNotificationBadge();" class="text-gray-400 hover:text-gray-600 ml-2">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    `;
+                    notificationList.insertBefore(notificationElement, notificationList.firstChild);
+                    notificationCount++;
+                    updateNotificationBadge();
+                }
+                
+                showToast('info', 'New Guest Request', `Room ${roomNumber}`);
             });
         }
 
@@ -370,28 +504,28 @@
             window.location.href = '/login';
         }
 
-        // Load notifications
+        // Load notifications - Disabled, using real-time socket notifications only
         async function loadNotifications() {
-            const response = await apiRequest('/notifications');
-            if (response && response.ok) {
-                const data = await response.json();
-                const notificationList = document.getElementById('notification-list');
-                notificationList.innerHTML = '';
-                
-                data.notifications.forEach(notification => {
-                    if (!notification.is_read) {
-                        addNotification(notification);
-                    }
-                });
-                
-                updateNotificationBadge();
-            }
+            // Show empty state
+            const notificationList = document.getElementById('notification-list');
+            notificationList.innerHTML = '<div class="p-4 text-center text-gray-500">No new notifications</div>';
+            notificationCount = 0;
+            updateNotificationBadge();
         }
 
         // Event listeners
         document.addEventListener('DOMContentLoaded', function() {
+            clearOldReadNotifications();
+            
+            // Clear notification panel on load (we only show real-time notifications)
+            const notificationList = document.getElementById('notification-list');
+            if (notificationList) {
+                notificationList.innerHTML = '<div class="p-4 text-center text-gray-500">No new notifications</div>';
+            }
+            notificationCount = 0;
+            updateNotificationBadge();
+            
             initializeSocket();
-            loadNotifications();
 
             // Notification panel toggle
             document.getElementById('notifications-btn').addEventListener('click', function() {
@@ -423,14 +557,18 @@
             // Mark all notifications as read
             document.getElementById('mark-all-read').addEventListener('click', function() {
                 const notificationList = document.getElementById('notification-list');
-                notificationList.innerHTML = '';
+                
+                // Get all notification IDs and mark as read in localStorage
+                const notifications = notificationList.querySelectorAll('[data-notification-id]');
+                notifications.forEach(notif => {
+                    const id = notif.getAttribute('data-notification-id');
+                    markNotificationAsReadInStorage(id);
+                });
+                
+                // Clear the list
+                notificationList.innerHTML = '<div class="p-4 text-center text-gray-500">No notifications</div>';
                 notificationCount = 0;
                 updateNotificationBadge();
-                
-                // API call to mark all as read
-                apiRequest('/notifications/mark-all-read', {
-                    method: 'POST'
-                });
             });
 
             // Close notification panel when clicking outside

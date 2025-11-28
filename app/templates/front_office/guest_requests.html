@@ -295,20 +295,54 @@
         // Quick assign form
         document.getElementById('quickAssignForm').addEventListener('submit', handleQuickAssignment);
         
-        // Real-time updates
+        // Real-time updates via Socket.IO
         if (window.HotelOps && window.HotelOps.socket) {
             const socket = window.HotelOps.socket();
             if (socket) {
+                console.log('✅ Socket.IO connected, setting up event listeners');
+                
+                // Listen for status updates from front office
                 socket.on('request_status_updated', function(data) {
-                    loadGuestRequests();
-                    showToast('info', 'Request updated', `Request #${data.request_id} status changed`);
+                    console.log('🔔 Socket: request_status_updated', data);
+                    loadGuestRequests(true); // Silent refresh
                 });
 
-                socket.on('new_guest_request', function(data) {
-                    loadGuestRequests();
-                    showToast('info', 'New request', `New request from Room ${data.room_number}`);
+                // Listen for updates from staff app
+                socket.on('request_updated', function(data) {
+                    console.log('🔔 Socket: request_updated', data);
+                    loadGuestRequests(true); // Silent refresh
                 });
+
+                // Listen for completed requests from staff app
+                socket.on('request_completed', function(data) {
+                    console.log('🔔 Socket: request_completed', data);
+                    loadGuestRequests(true); // Silent refresh
+                });
+
+                // Listen for task updates
+                socket.on('task_updated', function(data) {
+                    console.log('🔔 Socket: task_updated', data);
+                    loadGuestRequests(true); // Silent refresh
+                });
+
+                // Listen for new guest requests
+                socket.on('new_guest_request', function(data) {
+                    console.log('🔔 Socket: new_guest_request', data);
+                    loadGuestRequests(true); // Silent refresh
+                });
+
+                // Listen for request assignments
+                socket.on('request_assigned', function(data) {
+                    console.log('🔔 Socket: request_assigned', data);
+                    loadGuestRequests(true); // Silent refresh
+                });
+                
+                console.log('✅ All socket event listeners registered');
+            } else {
+                console.warn('⚠️ Socket.IO not available');
             }
+        } else {
+            console.warn('⚠️ HotelOps.socket not available');
         }
     }
 
@@ -343,7 +377,12 @@
         staffMembers.forEach(staff => {
             const option = document.createElement('option');
             option.value = staff.user_id;
-            option.textContent = `${staff.user.first_name} ${staff.user.last_name} - ${staff.department}`;
+            const statusIndicator = staff.is_available ? '🟢' : '🔴';
+            const statusText = staff.is_available ? 'Active' : 'Inactive';
+            option.textContent = `${statusIndicator} ${staff.user.first_name} ${staff.user.last_name} - ${staff.department} (${statusText})`;
+            if (!staff.is_available) {
+                option.style.color = '#94a3b8';
+            }
             select.appendChild(option);
         });
     }
@@ -354,6 +393,7 @@
         }
         
         try {
+            console.log('Loading guest requests...');
             const response = await fetch('/api/v1/front-office/guest-requests', {
                 method: 'GET',
                 headers: { 'Content-Type': 'application/json' }
@@ -361,11 +401,12 @@
 
             if (response.ok) {
                 const data = await response.json();
+                console.log('Loaded guest requests:', data.requests?.length || 0);
                 guestRequests = data.requests || [];
                 updateStats(data);
                 applyFilters();
             } else {
-                console.error('Failed to load guest requests');
+                console.error('Failed to load guest requests:', response.status);
                 if (!silent) {
                     showToast('error', 'Failed to load requests');
                 }
