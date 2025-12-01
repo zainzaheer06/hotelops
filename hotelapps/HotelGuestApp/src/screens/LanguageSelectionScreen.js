@@ -10,6 +10,7 @@ import {
   I18nManager,
   Alert,
   Animated,
+  Platform,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -37,14 +38,14 @@ export default function LanguageSelectionScreen({ navigation, route }) {
         const isRTL = languageCode === 'ar';
         const needsReload = I18nManager.isRTL !== isRTL;
         
-        if (needsReload) {
-          // Show alert that app needs to reload for RTL
+        if (needsReload && Platform.OS !== 'web') {
+          // Show alert that app needs manual reload for RTL
           Alert.alert(
-            t('common.success'),
-            'Language changed. Please restart the app for full effect.',
+            'Language Changed',
+            'Please close and reopen the app to apply the new layout direction.',
             [
               {
-                text: t('common.ok'),
+                text: 'OK',
                 onPress: () => {
                   if (fromSettings) {
                     navigation.goBack();

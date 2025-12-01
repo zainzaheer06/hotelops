@@ -221,29 +221,26 @@ export default function App() {
       
       // If language is already selected, go to Login, otherwise show Language Selection
       if (savedLanguage) {
+        // Set RTL BEFORE changing language
+        const isRTL = savedLanguage === 'ar';
+        
+        // Force RTL immediately on app start
+        if (isRTL !== I18nManager.isRTL) {
+          I18nManager.forceRTL(isRTL);
+          I18nManager.allowRTL(isRTL);
+          console.log(`RTL set to: ${isRTL} for language: ${savedLanguage}`);
+        }
+        
         // Change i18n language
         await i18n.changeLanguage(savedLanguage);
         
-        // Set RTL if Arabic
-        const isRTL = savedLanguage === 'ar';
-        const needsRTLChange = I18nManager.isRTL !== isRTL;
-        
-        if (needsRTLChange) {
-          I18nManager.forceRTL(isRTL);
-          I18nManager.allowRTL(isRTL);
-          
-          // On native platforms, we need to reload for RTL to take effect
-          if (Platform.OS !== 'web') {
-            Alert.alert(
-              'Language Changed',
-              'Please restart the app for the layout to update properly.',
-              [{ text: 'OK' }]
-            );
-          }
-        }
-        
         setInitialRoute('Login');
       } else {
+        // Ensure LTR for language selection screen
+        if (I18nManager.isRTL) {
+          I18nManager.forceRTL(false);
+          I18nManager.allowRTL(false);
+        }
         setInitialRoute('LanguageSelection');
       }
     } catch (error) {
